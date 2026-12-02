@@ -1,6 +1,7 @@
 @page "/account/login"
 @using cse325_team_07.Models
 @using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
 @inject SignInManager<ApplicationUser> SignInManager
 @inject NavigationManager Navigation
 
@@ -42,19 +43,36 @@
 </div>
 
 @code {
+    // The property bound to the posted form must be named the same as the
+    // expressions in the inputs (Input.Xxx) so the submitted values reach it.
     [SupplyParameterFromForm(FormName = "login")]
-    private LoginViewModel? FormInput { get; set; }
+    private LoginViewModel Input { get; set; } = default!;
 
-    private LoginViewModel Input => FormInput ??= new();
+    protected override void OnInitialized() => Input ??= new();
     private string? ErrorMessage { get; set; }
 
     private async Task LoginAsync()
     {
+        // The form asks for an email, but PasswordSignInAsync(string, ...) expects a
+        // username. Look the user up by email first, then sign in that user.
+        var user = await UserManager.FindByEmailAsync(Input.Email.Trim());
+        if (user is null)
+        {
+            ErrorMessage = "Invalid email or password.";
+            return;
+        }
+
         var result = await SignInManager.PasswordSignInAsync(
-            Input.Email,
+            user,
             Input.Password,
             Input.RememberMe,
             lockoutOnFailure: true);
+
+        if (result.IsLockedOut)
+        {
+            ErrorMessage = "Too many failed attempts. Please wait a few minutes and try again.";
+            return;
+        }
 
         if (!result.Succeeded)
         {
