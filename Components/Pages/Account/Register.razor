@@ -73,10 +73,12 @@
 <script src="js/register.js"></script>
 
 @code {
+    // The property bound to the posted form must be named the same as the
+    // expressions in the inputs (Input.Xxx) so the submitted values reach it.
     [SupplyParameterFromForm(FormName = "register")]
-    private RegisterViewModel? FormInput { get; set; }
+    private RegisterViewModel Input { get; set; } = default!;
 
-    private RegisterViewModel Input => FormInput ??= new();
+    protected override void OnInitialized() => Input ??= new();
     private List<string> IdentityErrors { get; set; } = [];
 
     private async Task RegisterAsync()
