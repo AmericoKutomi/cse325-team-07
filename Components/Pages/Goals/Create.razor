@@ -1,0 +1,70 @@
+@page "/goals/create"
+@attribute [Authorize]
+
+@using Microsoft.AspNetCore.Authorization
+@using cse325_team_07.Data
+@using cse325_team_07.Models
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+
+@inject AppDbContext DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager Navigation
+<PageTitle>Create Goal</PageTitle>
+
+<h1>Create a Goal</h1>
+<EditForm Model="goal" FormName="create-goal" OnValidSubmit="CreateGoal">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label class="form-label">Title</label>
+        <InputText class="form-control" @bind-Value="goal.Title" />
+        <ValidationMessage For="@(() => goal.Title)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Description</label>
+        <InputTextArea class="form-control" @bind-Value="goal.Description" />
+        <ValidationMessage For="@(() => goal.Description)" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Target Date</label>
+        <InputDate class="form-control" @bind-Value="goal.TargetDate" />
+        <ValidationMessage For="@(() => goal.TargetDate)" />
+    </div>
+
+    <button type="submit" class="btn btn-primary">Create Goal</button>
+    <a href="/goals" class="btn btn-secondary ms-2">Cancel</a>
+</EditForm>
+
+@code {
+    [SupplyParameterFromForm(FormName = "create-goal")]
+    private Goal goal { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        goal ??= new();
+    }
+    private async Task CreateGoal()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        var userId = user.FindFirst(
+            System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        goal.UserId = userId;
+
+        DbContext.Goals.Add(goal);
+        await DbContext.SaveChangesAsync();
+
+        Navigation.NavigateTo("/goals");
+    }
+}

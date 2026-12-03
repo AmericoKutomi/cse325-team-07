@@ -1,0 +1,108 @@
+@page "/goals/edit/{id:int}"
+@attribute [Authorize]
+
+@using Microsoft.AspNetCore.Authorization
+@using cse325_team_07.Data
+@using cse325_team_07.Models
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+
+@inject AppDbContext DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager Navigation
+
+<PageTitle>Edit Goal</PageTitle>
+
+<h1>Edit Goal</h1>
+<p>Goal ID: @id</p>
+@if (goal is null)
+{
+    <p>Loading goal...</p>
+}
+else
+{
+    <EditForm Model="goal" FormName="edit-goal" OnValidSubmit="UpdateGoal">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label class="form-label">Title</label>
+            <InputText class="form-control" @bind-Value="goal.Title" />
+            <ValidationMessage For="@(() => goal.Title)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Description</label>
+            <InputTextArea class="form-control" @bind-Value="goal.Description" />
+            <ValidationMessage For="@(() => goal.Description)" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Target Date</label>
+            <InputDate class="form-control" @bind-Value="goal.TargetDate" />
+            <ValidationMessage For="@(() => goal.TargetDate)" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a href="/goals" class="btn btn-secondary ms-2">Cancel</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int id { get; set; }
+
+    [SupplyParameterFromForm(FormName = "edit-goal")]
+    private Goal? goal { get; set; }
+    private string? userId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        userId = user.FindFirst(
+            System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            Navigation.NavigateTo("/account/login");
+            return;
+        }
+
+        if (goal is null)
+        {
+            goal = await DbContext.Goals
+                .FirstOrDefaultAsync(g => g.Id == id && g.UserId == userId);
+
+            if (goal is null)
+            {
+                Navigation.NavigateTo("/goals");
+            }
+        }
+    }
+    private async Task UpdateGoal()
+    {
+        if (goal is null || string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        var existingGoal = await DbContext.Goals
+            .FirstOrDefaultAsync(g => g.Id == id && g.UserId == userId);
+
+        if (existingGoal is null)
+        {
+            Navigation.NavigateTo("/goals");
+            return;
+        }
+
+        existingGoal.Title = goal.Title;
+        existingGoal.Description = goal.Description;
+        existingGoal.TargetDate = goal.TargetDate;
+
+        await DbContext.SaveChangesAsync();
+
+        Navigation.NavigateTo("/goals");
+    }
+}

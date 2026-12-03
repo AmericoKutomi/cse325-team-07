@@ -1,0 +1,90 @@
+@page "/goals/delete/{id:int}"
+@attribute [Authorize]
+
+@using Microsoft.AspNetCore.Authorization
+@using cse325_team_07.Data
+@using cse325_team_07.Models
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+
+@inject AppDbContext DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager Navigation
+
+<PageTitle>Delete Goal</PageTitle>
+
+<h1>Delete Goal</h1>
+
+@if (goal is null)
+{
+    <p>Loading goal...</p>
+}
+else
+{
+    <h3>Are you sure you want to delete this goal?</h3>
+
+    <p><strong>Title:</strong> @goal.Title</p>
+    <p><strong>Description:</strong> @goal.Description</p>
+    <p><strong>Target Date:</strong> @goal.TargetDate?.ToString("yyyy-MM-dd")</p>
+
+    <EditForm Model="goal" FormName="delete-goal" OnValidSubmit="DeleteGoal">
+        <button type="submit" class="btn btn-danger">
+            Confirm Delete
+        </button>
+    </EditForm>
+
+    <a href="/goals" class="btn btn-secondary ms-2">Cancel</a>
+}
+
+@code {
+    [Parameter]
+    public int id { get; set; }
+
+    private Goal? goal;
+    private string? userId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        userId = user.FindFirst(
+            System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            Navigation.NavigateTo("/account/login");
+            return;
+        }
+
+        goal = await DbContext.Goals
+            .FirstOrDefaultAsync(g => g.Id == id && g.UserId == userId);
+
+        if (goal is null)
+        {
+            Navigation.NavigateTo("/goals");
+        }
+    }
+
+    private async Task DeleteGoal()
+    {
+        if (goal is null || string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        var existingGoal = await DbContext.Goals
+            .FirstOrDefaultAsync(g => g.Id == id && g.UserId == userId);
+
+        if (existingGoal is null)
+        {
+            Navigation.NavigateTo("/goals");
+            return;
+        }
+
+        DbContext.Goals.Remove(existingGoal);
+        await DbContext.SaveChangesAsync();
+
+        Navigation.NavigateTo("/goals");
+    }
+}

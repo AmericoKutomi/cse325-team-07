@@ -1,0 +1,78 @@
+@page "/goals"
+@attribute [Authorize]
+
+@using Microsoft.AspNetCore.Authorization
+@using cse325_team_07.Data
+@using cse325_team_07.Models
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+
+@inject AppDbContext DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>My Goals</PageTitle>
+
+<h1>My Goals</h1>
+<a href="/goals/create" class="btn btn-success mb-3">
+    <i class="bi bi-plus-circle"></i> Create New Goal
+</a>
+
+@if (goals.Count == 0)
+{
+    <p>You don't have any goals yet.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Target Date</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var goal in goals)
+            {
+                <tr>
+                    <td>@goal.Title</td>
+                    <td>@goal.Description</td>
+                    <td>@goal.TargetDate?.ToString("yyyy-MM-dd")</td>
+                    <td>
+                        <a href="/goals/edit/@goal.Id" class="btn btn-sm btn-primary">
+                            Edit
+                        </a>
+                        <a href="/goals/delete/@goal.Id" class="btn btn-sm btn-danger ms-1">
+                            Delete
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private string? userId;
+    private List<Goal> goals = [];
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            userId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        }
+
+        if (!string.IsNullOrEmpty(userId))
+        {
+            goals = await DbContext.Goals
+                .Where(g => g.UserId == userId)
+                .OrderBy(g => g.TargetDate)
+                .ToListAsync();
+        }
+    }
+}
