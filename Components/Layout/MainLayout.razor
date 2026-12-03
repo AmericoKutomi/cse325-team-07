@@ -1,4 +1,5 @@
-﻿@inherits LayoutComponentBase
+﻿@using Microsoft.AspNetCore.Components.Authorization
+@inherits LayoutComponentBase
 
 
 <div class="page">
@@ -8,7 +9,20 @@
 
     <main>
         <div class="top-row px-4">
-           <NavLink href="/account/register">Signup</NavLink>
+            <AuthorizeView>
+                <NotAuthorized>
+                    <NavLink href="/account/login">Login</NavLink>
+                    <span class="mx-2">|</span>
+                    <NavLink href="/account/register">Signup</NavLink>
+                </NotAuthorized>
+
+                <Authorized>
+                    <span class="me-3">
+                        Hello, @context.User.Identity?.Name!
+                    </span>
+                    <NavLink href="/account/logout">Logout</NavLink>
+                </Authorized>
+            </AuthorizeView>
         </div>
 
         <article class="content px-4">
