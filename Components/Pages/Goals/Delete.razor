@@ -27,13 +27,17 @@ else
     <p><strong>Description:</strong> @goal.Description</p>
     <p><strong>Target Date:</strong> @goal.TargetDate?.ToString("yyyy-MM-dd")</p>
 
-    <EditForm Model="goal" FormName="delete-goal" OnValidSubmit="DeleteGoal">
-        <button type="submit" class="btn btn-danger">
-            Confirm Delete
-        </button>
-    </EditForm>
+    <div class="d-flex align-items-center gap-2">
+        <EditForm Model="goal" FormName="delete-goal" OnValidSubmit="DeleteGoal">
+            <button type="submit" class="btn btn-danger">
+                Confirm Delete
+            </button>
+        </EditForm>
 
-    <a href="/goals" class="btn btn-secondary ms-2">Cancel</a>
+        <a href="/goals" class="btn btn-secondary">
+            Cancel
+        </a>
+    </div>
 }
 
 @code {

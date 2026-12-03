@@ -1,0 +1,15 @@
+@page "/goals/{goalId:int}/tasks"
+@attribute [Authorize]
+
+@using Microsoft.AspNetCore.Authorization
+
+<PageTitle>Tasks</PageTitle>
+
+<h1>Tasks</h1>
+
+<p>Goal ID: @goalId</p>
+
+@code {
+    [Parameter]
+    public int goalId { get; set; }
+}

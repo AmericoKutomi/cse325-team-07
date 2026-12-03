@@ -40,12 +40,19 @@ else
                     <td>@goal.Description</td>
                     <td>@goal.TargetDate?.ToString("yyyy-MM-dd")</td>
                     <td>
-                        <a href="/goals/edit/@goal.Id" class="btn btn-sm btn-primary">
-                            Edit
-                        </a>
-                        <a href="/goals/delete/@goal.Id" class="btn btn-sm btn-danger ms-1">
-                            Delete
-                        </a>
+                        <div class="d-flex align-items-center gap-2 flex-nowrap">
+                            <a href="/goals/@goal.Id/tasks" class="btn btn-sm btn-info">
+                                Tasks
+                            </a>
+
+                            <a href="/goals/edit/@goal.Id" class="btn btn-sm btn-primary">
+                                Edit
+                            </a>
+
+                            <a href="/goals/delete/@goal.Id" class="btn btn-sm btn-danger">
+                                Delete
+                            </a>
+                        </div>
                     </td>
                 </tr>
             }
