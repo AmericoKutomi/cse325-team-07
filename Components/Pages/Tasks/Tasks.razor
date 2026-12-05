@@ -2,14 +2,329 @@
 @attribute [Authorize]
 
 @using Microsoft.AspNetCore.Authorization
+@using cse325_team_07.Data
+@using cse325_team_07.Models
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+
+@inject AppDbContext DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager Navigation
 
 <PageTitle>Tasks</PageTitle>
 
-<h1>Tasks</h1>
+<a href="/goals" class="btn btn-secondary mb-3">Back to Goals</a>
 
-<p>Goal ID: @goalId</p>
+@if (goal is null)
+{
+    <p>Loading goal and tasks...</p>
+}
+else
+{
+    <h1>Tasks for @goal.Title</h1>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header">Create Task</div>
+        <div class="card-body">
+            <EditForm Model="newTask" FormName="create-task" OnValidSubmit="CreateTask">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Title</label>
+                        <InputText class="form-control" @bind-Value="newTask.Title" />
+                        <ValidationMessage For="@(() => newTask.Title)" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Due Date</label>
+                        <InputDate class="form-control" @bind-Value="newTask.DueDate" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Priority</label>
+                        <InputSelect class="form-select" @bind-Value="newTask.Priority">
+                            @foreach (var priority in Enum.GetValues<TaskPriority>())
+                            {
+                                <option value="@priority">@priority</option>
+                            }
+                        </InputSelect>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Description</label>
+                        <InputTextArea class="form-control" @bind-Value="newTask.Description" />
+                        <ValidationMessage For="@(() => newTask.Description)" />
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success mt-3">Create Task</button>
+            </EditForm>
+        </div>
+    </div>
+
+    @if (tasks.Count == 0)
+    {
+        <p>No tasks have been created for this goal.</p>
+    }
+    else
+    {
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Description</th>
+                    <th>Due Date</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var task in tasks)
+                {
+                    if (editingTaskId == task.Id)
+                    {
+                        <tr>
+                            <td colspan="6">
+                                <EditForm Model="editTask" FormName="@($"edit-task-{task.Id}")" OnValidSubmit="UpdateTask">
+                                    <DataAnnotationsValidator />
+                                    <ValidationSummary />
+                                    <div class="row g-3">
+                                        <div class="col-md-5">
+                                            <label class="form-label">Title</label>
+                                            <InputText class="form-control" @bind-Value="editTask.Title" />
+                                            <ValidationMessage For="@(() => editTask.Title)" />
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Due Date</label>
+                                            <InputDate class="form-control" @bind-Value="editTask.DueDate" />
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Priority</label>
+                                            <InputSelect class="form-select" @bind-Value="editTask.Priority">
+                                                @foreach (var priority in Enum.GetValues<TaskPriority>())
+                                                {
+                                                    <option value="@priority">@priority</option>
+                                                }
+                                            </InputSelect>
+                                        </div>
+                                        <div class="col-md-2 d-flex align-items-end pb-2">
+                                            <div class="form-check">
+                                                <InputCheckbox class="form-check-input" @bind-Value="editTask.IsCompleted" />
+                                                <label class="form-check-label">Completed</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label">Description</label>
+                                            <InputTextArea class="form-control" @bind-Value="editTask.Description" />
+                                            <ValidationMessage For="@(() => editTask.Description)" />
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-sm mt-3">Save Changes</button>
+                                    <button type="button" class="btn btn-secondary btn-sm mt-3 ms-2" @onclick="CancelEdit">Cancel</button>
+                                </EditForm>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        <tr>
+                            <td>@task.Title</td>
+                            <td>@task.Description</td>
+                            <td>@task.DueDate?.ToString("yyyy-MM-dd")</td>
+                            <td>@task.Priority</td>
+                            <td>
+                                @if (task.IsCompleted)
+                                {
+                                    <span class="badge text-bg-success">Completed</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Open</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-primary" @onclick="() => BeginEdit(task)">Edit</button>
+                                    @if (deletingTaskId == task.Id)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-danger" @onclick="() => DeleteTask(task.Id)">Confirm Delete</button>
+                                        <button type="button" class="btn btn-sm btn-secondary" @onclick="CancelDelete">Cancel</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-sm btn-danger" @onclick="() => ConfirmDelete(task.Id)">Delete</button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+}
 
 @code {
     [Parameter]
     public int goalId { get; set; }
+
+    private Goal? goal;
+    private string? userId;
+    private string? errorMessage;
+    private List<TaskItem> tasks = [];
+
+    [SupplyParameterFromForm(FormName = "create-task")]
+    private TaskItem newTask { get; set; } = default!;
+
+    private TaskItem editTask = new();
+    private int? editingTaskId;
+    private int? deletingTaskId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        newTask ??= new TaskItem();
+
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        userId = authState.User.FindFirst(
+            System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            Navigation.NavigateTo("/account/login");
+            return;
+        }
+
+        goal = await DbContext.Goals
+            .FirstOrDefaultAsync(g => g.Id == goalId && g.UserId == userId);
+
+        if (goal is null)
+        {
+            Navigation.NavigateTo("/goals");
+            return;
+        }
+
+        await LoadTasks();
+    }
+
+    private async Task LoadTasks()
+    {
+        tasks = await DbContext.Tasks
+            .Where(t => t.GoalId == goalId)
+            .OrderBy(t => t.IsCompleted)
+            .ThenBy(t => t.DueDate)
+            .ThenBy(t => t.Priority)
+            .ToListAsync();
+    }
+
+    private async Task CreateTask()
+    {
+        if (goal is null)
+        {
+            return;
+        }
+
+        newTask.GoalId = goalId;
+        DbContext.Tasks.Add(newTask);
+        await DbContext.SaveChangesAsync();
+
+        newTask = new TaskItem();
+        errorMessage = null;
+        await LoadTasks();
+    }
+
+    private void BeginEdit(TaskItem task)
+    {
+        editingTaskId = task.Id;
+        deletingTaskId = null;
+        editTask = new TaskItem
+        {
+            Id = task.Id,
+            Title = task.Title,
+            Description = task.Description,
+            DueDate = task.DueDate,
+            Priority = task.Priority,
+            IsCompleted = task.IsCompleted,
+            GoalId = task.GoalId
+        };
+    }
+
+    private void CancelEdit()
+    {
+        editingTaskId = null;
+        editTask = new TaskItem();
+    }
+
+    private async Task UpdateTask()
+    {
+        if (editingTaskId is null)
+        {
+            return;
+        }
+
+        var existingTask = await DbContext.Tasks
+            .FirstOrDefaultAsync(t =>
+                t.Id == editingTaskId &&
+                t.GoalId == goalId &&
+                t.Goal != null &&
+                t.Goal.UserId == userId);
+
+        if (existingTask is null)
+        {
+            errorMessage = "The task could not be found.";
+            return;
+        }
+
+        existingTask.Title = editTask.Title;
+        existingTask.Description = editTask.Description;
+        existingTask.DueDate = editTask.DueDate;
+        existingTask.Priority = editTask.Priority;
+        existingTask.IsCompleted = editTask.IsCompleted;
+
+        await DbContext.SaveChangesAsync();
+        editingTaskId = null;
+        editTask = new TaskItem();
+        errorMessage = null;
+        await LoadTasks();
+    }
+
+    private void ConfirmDelete(int taskId)
+    {
+        editingTaskId = null;
+        deletingTaskId = taskId;
+    }
+
+    private void CancelDelete()
+    {
+        deletingTaskId = null;
+    }
+
+    private async Task DeleteTask(int taskId)
+    {
+        var existingTask = await DbContext.Tasks
+            .FirstOrDefaultAsync(t =>
+                t.Id == taskId &&
+                t.GoalId == goalId &&
+                t.Goal != null &&
+                t.Goal.UserId == userId);
+
+        if (existingTask is null)
+        {
+            errorMessage = "The task could not be found.";
+            return;
+        }
+
+        DbContext.Tasks.Remove(existingTask);
+        await DbContext.SaveChangesAsync();
+        deletingTaskId = null;
+        errorMessage = null;
+        await LoadTasks();
+    }
 }

@@ -77,7 +77,7 @@ After restarting your computer, start the database again with `docker start sqls
 dotnet ef database update
 ```
 
-This runs our Entity Framework migrations and creates the tables for users, goals, and tasks.
+This runs our Entity Framework migrations and creates the tables for users, goals, and tasks. The app also applies any pending migrations at startup to the database selected by your own `DefaultConnection` setting.
 
 ### 5. Run the app
 

@@ -1,9 +1,227 @@
 ﻿@using Microsoft.AspNetCore.Authorization
+@using cse325_team_07.Data
+@using cse325_team_07.Models
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
 @attribute [Authorize]
 @page "/"
 
-<PageTitle>Home</PageTitle>
+@inject AppDbContext DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
-<h1>Hello, world!</h1>
+<PageTitle>Dashboard</PageTitle>
 
-Welcome to your new app.
+<div class="section-head">
+    <div>
+        <h1>Your Dashboard</h1>
+        <p class="text-muted mb-0">A clear view of your goals and the next steps toward them.</p>
+    </div>
+    <div class="tabs">
+        <a class="tab active" href="/goals">My Goals</a>
+        <a class="tab" href="/goals/create">New Goal</a>
+    </div>
+</div>
+
+<section class="dashboard-summary" aria-label="Task summary">
+    <div class="summary-card">
+        <span class="summary-label">Goals</span>
+        <strong>@goals.Count</strong>
+    </div>
+    <div class="summary-card">
+        <span class="summary-label">Pending</span>
+        <strong>@pendingTasks.Count</strong>
+    </div>
+    <div class="summary-card">
+        <span class="summary-label">Completed</span>
+        <strong>@completedTasks.Count</strong>
+    </div>
+    <div class="summary-card">
+        <span class="summary-label">Overdue</span>
+        <strong>@overdueTasks.Count</strong>
+    </div>
+</section>
+
+<section aria-labelledby="goals-heading">
+    <div class="section-head">
+        <h2 id="goals-heading">Your Goals</h2>
+        <a href="/goals" class="btn btn-link">View all goals</a>
+    </div>
+
+    @if (goals.Count == 0)
+    {
+        <div class="empty-state">
+            <h3>Start with a goal</h3>
+            <p>Create a goal and break it into manageable tasks.</p>
+            <a href="/goals/create" class="btn btn-primary">Create your first goal</a>
+        </div>
+    }
+    else
+    {
+        <div class="groups">
+            @for (var index = 0; index < goals.Count; index++)
+            {
+                var goal = goals[index];
+                var goalTasks = tasks.Where(task => task.GoalId == goal.Id).ToList();
+                var completedCount = goalTasks.Count(task => task.IsCompleted);
+
+                <a class="group @GetGoalColorClass(index)" href="@($"/goals/{goal.Id}/tasks")">
+                    <span class="group-progress">@completedCount / @goalTasks.Count tasks complete</span>
+                    <h3>@goal.Title</h3>
+                    <p>@(string.IsNullOrWhiteSpace(goal.Description) ? "Keep moving forward, one task at a time." : goal.Description)</p>
+                    @if (goal.TargetDate.HasValue)
+                    {
+                        <small class="group-date">Target: @goal.TargetDate.Value.ToString("MMM d, yyyy")</small>
+                    }
+                    <div class="progress-bar-track" aria-label="@($"{GetProgress(goal, tasks)}% complete")">
+                        <span class="progress-bar-fill" style="@($"--w:{GetProgress(goal, tasks)}%")"></span>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+</section>
+
+<section aria-labelledby="tasks-heading">
+    <div class="section-head">
+        <div>
+            <h2 id="tasks-heading">Task Overview</h2>
+            <p class="text-muted mb-0">Stay on top of what’s next, what’s finished, and what needs attention.</p>
+        </div>
+        <a href="/goals" class="btn btn-link">Browse tasks by goal</a>
+    </div>
+
+    <div class="board">
+        <div class="col-card">
+            <div class="col-head">
+                <span>Pending</span>
+                <span class="pill-n">@pendingTasks.Count</span>
+            </div>
+            @if (pendingTasks.Count == 0)
+            {
+                <p class="empty-column">Nothing pending. Nice work!</p>
+            }
+            else
+            {
+                @foreach (var task in pendingTasks)
+                {
+                    <div class="item">
+                        <span class="chip @GetPriorityClass(task.Priority)">@task.Priority.ToString()[0]</span>
+                        <em title="@task.Title">@task.Title</em>
+                        <small>@task.Goal?.Title</small>
+                    </div>
+                }
+            }
+            <div class="col-foot">Tasks to work on</div>
+        </div>
+
+        <div class="col-card">
+            <div class="col-head">
+                <span>Completed</span>
+                <span class="pill-n">@completedTasks.Count</span>
+            </div>
+            @if (completedTasks.Count == 0)
+            {
+                <p class="empty-column">Completed tasks will show here.</p>
+            }
+            else
+            {
+                @foreach (var task in completedTasks)
+                {
+                    <div class="item">
+                        <span class="check" aria-label="Completed">&#10003;</span>
+                        <em title="@task.Title">@task.Title</em>
+                        <small>@task.Goal?.Title</small>
+                    </div>
+                }
+            }
+            <div class="col-foot">Progress you’ve made</div>
+        </div>
+
+        <div class="col-card">
+            <div class="col-head">
+                <span>Overdue</span>
+                <span class="pill-n">@overdueTasks.Count</span>
+            </div>
+            @if (overdueTasks.Count == 0)
+            {
+                <p class="empty-column">No overdue tasks.</p>
+            }
+            else
+            {
+                @foreach (var task in overdueTasks)
+                {
+                    <div class="item">
+                        <span class="chip high">!</span>
+                        <em title="@task.Title">@task.Title</em>
+                        <small>@task.DueDate?.ToString("MMM d")</small>
+                    </div>
+                }
+            }
+            <div class="col-foot">Tasks past their due date</div>
+        </div>
+    </div>
+</section>
+
+@code {
+    private List<Goal> goals = [];
+    private List<TaskItem> tasks = [];
+    private List<TaskItem> completedTasks = [];
+    private List<TaskItem> overdueTasks = [];
+    private List<TaskItem> pendingTasks = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirst(
+            System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        goals = await DbContext.Goals
+            .Where(goal => goal.UserId == userId)
+            .OrderBy(goal => goal.TargetDate)
+            .ToListAsync();
+
+        tasks = await DbContext.Tasks
+            .Include(task => task.Goal)
+            .Where(task => task.Goal != null && task.Goal.UserId == userId)
+            .OrderBy(task => task.DueDate)
+            .ToListAsync();
+
+        completedTasks = tasks
+            .Where(task => task.IsCompleted)
+            .ToList();
+
+        overdueTasks = tasks
+            .Where(task => !task.IsCompleted && task.DueDate.HasValue && task.DueDate.Value.Date < DateTime.Today)
+            .ToList();
+
+        pendingTasks = tasks
+            .Where(task => !task.IsCompleted && !overdueTasks.Contains(task))
+            .ToList();
+    }
+
+    private static int GetProgress(Goal goal, List<TaskItem> goalTasks)
+    {
+        var tasksForGoal = goalTasks.Where(task => task.GoalId == goal.Id).ToList();
+
+        return tasksForGoal.Count == 0
+            ? 0
+            : (int)Math.Round(tasksForGoal.Count(task => task.IsCompleted) * 100d / tasksForGoal.Count);
+    }
+
+    private static string GetGoalColorClass(int index) =>
+        (index % 4) switch
+        {
+            0 => "g-purple",
+            1 => "g-blue",
+            2 => "g-yellow",
+            _ => "g-pink"
+        };
+
+    private static string GetPriorityClass(TaskPriority priority) =>
+        priority.ToString().ToLowerInvariant();
+}
