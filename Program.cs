@@ -1,6 +1,7 @@
 using cse325_team_07.Components;
 using cse325_team_07.Data;
 using cse325_team_07.Models;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -66,6 +67,20 @@ app.MapGet("/account/check-username", async (
 {
     var existingUser = await userManager.FindByNameAsync(username.Trim());
     return Results.Ok(new { available = existingUser is null });
+});
+
+app.MapPost("/account/logout", async (
+    HttpContext httpContext,
+    IAntiforgery antiforgery,
+    SignInManager<ApplicationUser> signInManager) =>
+{
+    if (!await antiforgery.IsRequestValidAsync(httpContext))
+    {
+        return Results.BadRequest("Invalid antiforgery token.");
+    }
+
+    await signInManager.SignOutAsync();
+    return Results.Redirect("/");
 });
 
 app.MapStaticAssets();

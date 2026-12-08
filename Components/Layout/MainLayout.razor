@@ -20,7 +20,10 @@
                     <span class="me-3">
                         Hello, @context.User.Identity?.Name!
                     </span>
-                    <NavLink href="/account/logout">Logout</NavLink>
+                    <form method="post" action="/account/logout" class="d-inline">
+                        <AntiforgeryToken />
+                        <button type="submit" class="btn btn-link p-0">Logout</button>
+                    </form>
                 </Authorized>
             </AuthorizeView>
         </div>
