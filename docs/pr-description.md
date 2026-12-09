@@ -157,4 +157,3 @@ the Before run was empty.) Full method and details are in
 - **Still to do by hand:** axe DevTools, W3C validators and screenshots. Results go in
   `docs/quality-report.md`.
 
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
