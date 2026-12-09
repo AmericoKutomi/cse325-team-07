@@ -20,6 +20,11 @@
     <a href="/goals/create" class="btn btn-primary">Create new goal</a>
 </div>
 
+@if (StatusText is not null)
+{
+    <div class="alert alert-success" role="status">@StatusText</div>
+}
+
 @if (goals.Count == 0)
 {
     <div class="empty-state">
@@ -78,6 +83,17 @@ else
 
 @code {
     private List<GoalRow> goals = [];
+
+    // Feedback after Edit / Delete redirect here (e.g. /goals?status=updated).
+    [SupplyParameterFromQuery(Name = "status")]
+    private string? Status { get; set; }
+
+    private string? StatusText => Status switch
+    {
+        "updated" => "Goal updated.",
+        "deleted" => "Goal and its tasks deleted.",
+        _ => null
+    };
 
     private sealed class GoalRow
     {

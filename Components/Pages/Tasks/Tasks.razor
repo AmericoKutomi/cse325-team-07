@@ -177,7 +177,7 @@ else
         else
         {
             <div class="table-wrap">
-                <table class="table task-table align-middle">
+                <table class="table task-table responsive-table align-middle">
                     <caption class="visually-hidden">
                         Tasks for @CurrentGoal.Title. Showing @FilterLabel(filter).ToLowerInvariant() tasks, sorted by @(sort == TaskSort.Priority ? "priority" : "due date").
                     </caption>
@@ -270,7 +270,7 @@ else
                                             <p class="task-desc">@task.Description</p>
                                         }
                                     </td>
-                                    <td class="task-due" data-label="Due">
+                                    <td class="task-due" data-label="Due date">
                                         @(task.DueDate?.ToString("MMM d, yyyy") ?? "No due date")
                                     </td>
                                     <td data-label="Priority">
@@ -325,6 +325,10 @@ else
 
     [PersistentState]
     public bool GoalMissing { get; set; }
+
+    // Set when arriving from "Create goal", so the user gets feedback.
+    [SupplyParameterFromQuery(Name = "created")]
+    public bool JustCreated { get; set; }
 
     private string? errorMessage;
     private string? statusMessage;
@@ -405,6 +409,11 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        if (JustCreated)
+        {
+            statusMessage = "Goal created. Add your first task below.";
+        }
+
         // Restored from prerendering: nothing to load.
         if (GoalMissing || (CurrentGoal is not null && TaskList is not null))
         {

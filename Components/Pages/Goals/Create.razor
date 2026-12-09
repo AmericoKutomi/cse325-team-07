@@ -70,6 +70,7 @@
         DbContext.Goals.Add(goal);
         await DbContext.SaveChangesAsync();
 
-        Navigation.NavigateTo("/goals");
+        // Go straight to the new goal so the user can add its first tasks.
+        Navigation.NavigateTo($"/goals/{goal.Id}/tasks?created=true");
     }
 }

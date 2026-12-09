@@ -1594,3 +1594,83 @@ html {
 .cell-title {
     font-weight: 600;
 }
+
+/* ---------- Responsive tables ----------
+   Below 992px (phones, and tablets where the sidebar takes 280px) each row
+   becomes a card; cells show their column name from data-label so nothing
+   scrolls sideways. */
+@media (max-width: 991.98px) {
+    .responsive-table,
+    .responsive-table > tbody,
+    .responsive-table > tbody > tr,
+    .responsive-table > tbody > tr > td {
+        display: block;
+        width: 100%;
+    }
+
+    .responsive-table > thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .responsive-table > tbody > tr {
+        padding: .9rem 1rem;
+        border-bottom: 1px solid #eceff8;
+    }
+
+    .responsive-table > tbody > tr > td {
+        border: 0;
+        padding: .3rem 0;
+    }
+
+    .responsive-table > tbody > tr > td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: .75rem;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+    }
+
+    /* Tasks: checkbox on the left, everything else lined up beside it. */
+    .task-table > tbody > tr.task-row {
+        display: grid;
+        grid-template-columns: 2.25rem 1fr;
+        column-gap: .5rem;
+    }
+
+    .task-table > tbody > tr.task-row > td {
+        grid-column: 2;
+    }
+
+    .task-table > tbody > tr.task-row > td.col-done {
+        grid-column: 1;
+        grid-row: 1;
+        padding-top: .35rem;
+    }
+
+    .task-table > tbody > tr.task-row.is-overdue {
+        background: #fff5f5;
+        box-shadow: inset 4px 0 0 #b42318;
+    }
+
+    .task-table > tbody > tr.task-row.is-overdue > td,
+    .task-table > tbody > tr.task-row.is-overdue > td:first-child {
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .task-toolbar,
+    .sort-control {
+        width: 100%;
+    }
+
+    .sort-control .form-select {
+        flex: 1;
+    }
+}
