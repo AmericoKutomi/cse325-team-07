@@ -1,5 +1,6 @@
 @page "/goals/{goalId:int}/tasks"
 @attribute [Authorize]
+@rendermode InteractiveServer
 
 @using Microsoft.AspNetCore.Authorization
 @using cse325_team_07.Data
@@ -7,7 +8,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 
-@inject AppDbContext DbContext
+@inject IDbContextFactory<AppDbContext> DbFactory
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
 
@@ -15,9 +16,17 @@
 
 <a href="/goals" class="btn btn-secondary mb-3">Back to Goals</a>
 
-@if (goal is null)
+@if (isLoading)
 {
-    <p>Loading goal and tasks...</p>
+    <p aria-busy="true">Loading tasks…</p>
+}
+else if (goal is null)
+{
+    <h1>Goal not found</h1>
+    <div class="alert alert-warning" role="alert">
+        This goal doesn't exist or doesn't belong to your account. It may have been deleted.
+    </div>
+    <a href="/goals" class="btn btn-primary">Go to My Goals</a>
 }
 else
 {
@@ -31,7 +40,7 @@ else
     <div class="card mb-4">
         <div class="card-header">Create Task</div>
         <div class="card-body">
-            <EditForm Model="newTask" FormName="create-task" OnValidSubmit="CreateTask">
+            <EditForm Model="newTask" OnValidSubmit="CreateTask">
                 <DataAnnotationsValidator />
                 <ValidationSummary />
 
@@ -71,7 +80,10 @@ else
 
     @if (tasks.Count == 0)
     {
-        <p>No tasks have been created for this goal.</p>
+        <div class="empty-state">
+            <h2>No tasks yet</h2>
+            <p>Break this goal into small steps. Use the <strong>Create Task</strong> form above to add your first task.</p>
+        </div>
     }
     else
     {
@@ -93,7 +105,7 @@ else
                     {
                         <tr>
                             <td colspan="6">
-                                <EditForm Model="editTask" FormName="@($"edit-task-{task.Id}")" OnValidSubmit="UpdateTask">
+                                <EditForm Model="editTask" OnValidSubmit="UpdateTask">
                                     <DataAnnotationsValidator />
                                     <ValidationSummary />
                                     <div class="row g-3">
@@ -179,65 +191,83 @@ else
     private Goal? goal;
     private string? userId;
     private string? errorMessage;
+    private bool isLoading = true;
     private List<TaskItem> tasks = [];
 
-    [SupplyParameterFromForm(FormName = "create-task")]
-    private TaskItem newTask { get; set; } = default!;
-
+    private TaskItem newTask = new();
     private TaskItem editTask = new();
     private int? editingTaskId;
     private int? deletingTaskId;
 
     protected override async Task OnInitializedAsync()
     {
-        newTask ??= new TaskItem();
-
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         userId = authState.User.FindFirst(
             System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
         if (string.IsNullOrEmpty(userId))
         {
-            Navigation.NavigateTo("/account/login");
+            Navigation.NavigateTo(
+                $"/account/login?returnUrl={Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri))}",
+                forceLoad: true);
             return;
         }
 
-        goal = await DbContext.Goals
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        // Only load the goal if it belongs to the signed-in user.
+        goal = await db.Goals
+            .AsNoTracking()
             .FirstOrDefaultAsync(g => g.Id == goalId && g.UserId == userId);
 
-        if (goal is null)
+        if (goal is not null)
         {
-            Navigation.NavigateTo("/goals");
-            return;
+            tasks = await QueryTasks(db);
         }
 
-        await LoadTasks();
+        isLoading = false;
     }
 
-    private async Task LoadTasks()
-    {
-        tasks = await DbContext.Tasks
-            .Where(t => t.GoalId == goalId)
+    // Every task query goes through the goal's owner, never just the goal id.
+    private Task<List<TaskItem>> QueryTasks(AppDbContext db) =>
+        db.Tasks
+            .AsNoTracking()
+            .Where(t => t.GoalId == goalId && t.Goal != null && t.Goal.UserId == userId)
             .OrderBy(t => t.IsCompleted)
             .ThenBy(t => t.DueDate)
             .ThenBy(t => t.Priority)
             .ToListAsync();
-    }
 
     private async Task CreateTask()
     {
-        if (goal is null)
+        if (goal is null || string.IsNullOrEmpty(userId))
         {
             return;
         }
 
-        newTask.GoalId = goalId;
-        DbContext.Tasks.Add(newTask);
-        await DbContext.SaveChangesAsync();
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        var ownsGoal = await db.Goals.AnyAsync(g => g.Id == goalId && g.UserId == userId);
+        if (!ownsGoal)
+        {
+            errorMessage = "This goal no longer exists, so the task could not be created.";
+            return;
+        }
+
+        // Copy only the user-editable fields; the id and goal come from the server.
+        db.Tasks.Add(new TaskItem
+        {
+            Title = newTask.Title,
+            Description = newTask.Description,
+            DueDate = newTask.DueDate,
+            Priority = newTask.Priority,
+            GoalId = goalId
+        });
+        await db.SaveChangesAsync();
 
         newTask = new TaskItem();
         errorMessage = null;
-        await LoadTasks();
+        tasks = await QueryTasks(db);
     }
 
     private void BeginEdit(TaskItem task)
@@ -264,12 +294,14 @@ else
 
     private async Task UpdateTask()
     {
-        if (editingTaskId is null)
+        if (editingTaskId is null || string.IsNullOrEmpty(userId))
         {
             return;
         }
 
-        var existingTask = await DbContext.Tasks
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        var existingTask = await db.Tasks
             .FirstOrDefaultAsync(t =>
                 t.Id == editingTaskId &&
                 t.GoalId == goalId &&
@@ -278,7 +310,9 @@ else
 
         if (existingTask is null)
         {
-            errorMessage = "The task could not be found.";
+            errorMessage = "That task could not be found. It may have been deleted.";
+            editingTaskId = null;
+            tasks = await QueryTasks(db);
             return;
         }
 
@@ -288,11 +322,11 @@ else
         existingTask.Priority = editTask.Priority;
         existingTask.IsCompleted = editTask.IsCompleted;
 
-        await DbContext.SaveChangesAsync();
+        await db.SaveChangesAsync();
         editingTaskId = null;
         editTask = new TaskItem();
         errorMessage = null;
-        await LoadTasks();
+        tasks = await QueryTasks(db);
     }
 
     private void ConfirmDelete(int taskId)
@@ -308,23 +342,32 @@ else
 
     private async Task DeleteTask(int taskId)
     {
-        var existingTask = await DbContext.Tasks
+        if (string.IsNullOrEmpty(userId))
+        {
+            return;
+        }
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        var existingTask = await db.Tasks
             .FirstOrDefaultAsync(t =>
                 t.Id == taskId &&
                 t.GoalId == goalId &&
                 t.Goal != null &&
                 t.Goal.UserId == userId);
 
+        deletingTaskId = null;
+
         if (existingTask is null)
         {
-            errorMessage = "The task could not be found.";
+            errorMessage = "That task could not be found. It may already have been deleted.";
+            tasks = await QueryTasks(db);
             return;
         }
 
-        DbContext.Tasks.Remove(existingTask);
-        await DbContext.SaveChangesAsync();
-        deletingTaskId = null;
+        db.Tasks.Remove(existingTask);
+        await db.SaveChangesAsync();
         errorMessage = null;
-        await LoadTasks();
+        tasks = await QueryTasks(db);
     }
 }

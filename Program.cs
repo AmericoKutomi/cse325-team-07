@@ -7,8 +7,12 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Configure the database context
-builder.Services.AddDbContext<AppDbContext>(options =>
+// Configure the database context.
+// AddDbContextFactory registers IDbContextFactory<AppDbContext> (used by
+// interactive pages to create a short-lived context per operation) and also
+// registers AppDbContext itself as a scoped service, which Identity and the
+// static SSR pages keep using.
+builder.Services.AddDbContextFactory<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
