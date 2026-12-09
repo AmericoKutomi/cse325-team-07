@@ -15,9 +15,16 @@
 
 <h1>Delete Goal</h1>
 
-@if (goal is null)
+@if (notFound)
 {
-    <p>Loading goal...</p>
+    <div class="alert alert-warning" role="alert">
+        This goal doesn't exist or doesn't belong to your account. It may already have been deleted.
+    </div>
+    <a href="/goals" class="btn btn-primary">Go to My Goals</a>
+}
+else if (goal is null)
+{
+    <p>Loading goal…</p>
 }
 else
 {
@@ -46,6 +53,7 @@ else
 
     private Goal? goal;
     private string? userId;
+    private bool notFound;
 
     protected override async Task OnInitializedAsync()
     {
@@ -64,10 +72,7 @@ else
         goal = await DbContext.Goals
             .FirstOrDefaultAsync(g => g.Id == id && g.UserId == userId);
 
-        if (goal is null)
-        {
-            Navigation.NavigateTo("/goals");
-        }
+        notFound = goal is null;
     }
 
     private async Task DeleteGoal()
@@ -82,7 +87,7 @@ else
 
         if (existingGoal is null)
         {
-            Navigation.NavigateTo("/goals");
+            notFound = true;
             return;
         }
 

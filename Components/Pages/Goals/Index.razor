@@ -19,7 +19,11 @@
 
 @if (goals.Count == 0)
 {
-    <p>You don't have any goals yet.</p>
+    <div class="empty-state">
+        <h2>No goals yet</h2>
+        <p>Goals help you organize your tasks. Create your first goal to get started.</p>
+        <a href="/goals/create" class="btn btn-primary">Create your first goal</a>
+    </div>
 }
 else
 {
