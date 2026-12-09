@@ -1,24 +1,28 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Goal Tracker helps you set personal goals, break them into tasks with priorities and due dates, and track your progress." />
+    <meta name="theme-color" content="#5b5be6" />
     <base href="/" />
     <ResourcePreloader />
-    <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
+    @* Two same-origin stylesheets: only the Bootstrap rules we use
+       (tools/purge-bootstrap.py), then our theme. No import map: no JS module
+       needs one, and leaving it out avoids an inline script (CSP). *@
+    <link rel="stylesheet" href="@Assets["css/bootstrap.subset.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
-    <link rel="stylesheet" href="@Assets["cse325-team-07.styles.css"]" />
-    <link rel="stylesheet" href="@Assets["dashboard.css"]" />
-    <link rel="stylesheet" href="@Assets["auth.css"]" />
-    <ImportMap />
-    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="icon" type="image/svg+xml" href="@Assets["favicon.svg"]" />
+    <link rel="icon" type="image/png" sizes="32x32" href="@Assets["favicon.png"]" />
+    <link rel="apple-touch-icon" href="@Assets["apple-touch-icon.png"]" />
     <HeadOutlet />
 </head>
 
 <body>
     <Routes />
     <ReconnectModal />
+    <script src="@Assets["js/site.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>
 

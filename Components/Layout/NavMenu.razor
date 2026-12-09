@@ -1,33 +1,74 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <div class="brand-copy">
-            <a class="navbar-brand" href="">Task Manager</a>
-            <p class="brand-slogan">Measure progress. Drive improvement.</p>
-        </div>
+@using Microsoft.AspNetCore.Components.Authorization
+@inject NavigationManager Navigation
+
+<div class="sidebar-top">
+    <div class="brand-copy">
+        <a class="navbar-brand" href="/">Goal Tracker</a>
+        <p class="brand-slogan">Measure progress. Drive improvement.</p>
     </div>
+
+    @* A real button (works with keyboard and screen readers). site.js toggles
+       aria-expanded and shows/hides the menu on small screens. *@
+    <button type="button" class="navbar-toggler" aria-expanded="false" aria-controls="main-nav" aria-label="Main menu">
+        <span class="navbar-toggler-bars" aria-hidden="true"></span>
+    </button>
 </div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+<nav id="main-nav" class="nav-scrollable" aria-label="Main">
+    <ul class="main-nav">
+        <AuthorizeView>
+            <Authorized>
+                <li>
+                    <a class="nav-link @ActiveClass(Section.Dashboard)" href="/" aria-current="@AriaCurrent(Section.Dashboard)">
+                        <span class="nav-icon nav-icon-home" aria-hidden="true"></span> Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link @ActiveClass(Section.Goals)" href="/goals" aria-current="@AriaCurrent(Section.Goals)">
+                        <span class="nav-icon nav-icon-goals" aria-hidden="true"></span> My Goals
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link @ActiveClass(Section.NewGoal)" href="/goals/create" aria-current="@AriaCurrent(Section.NewGoal)">
+                        <span class="nav-icon nav-icon-plus" aria-hidden="true"></span> New Goal
+                    </a>
+                </li>
+            </Authorized>
+            <NotAuthorized>
+                <li>
+                    <a class="nav-link" href="/account/login">
+                        <span class="nav-icon nav-icon-login" aria-hidden="true"></span> Log in
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link" href="/account/register">
+                        <span class="nav-icon nav-icon-person" aria-hidden="true"></span> Sign up
+                    </a>
+                </li>
+            </NotAuthorized>
+        </AuthorizeView>
+    </ul>
+</nav>
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
+@code {
+    private enum Section { None, Dashboard, Goals, NewGoal }
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="goals">
-                <span class="bi bi-bullseye-nav-menu" aria-hidden="true"></span> Goals
-            </NavLink>
-        </div>
+    // The layout is rendered on the server for every page (including enhanced
+    // navigation), so the current section is worked out from the URL here.
+    private Section Current
+    {
+        get
+        {
+            var path = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/').ToLowerInvariant();
+            if (path.Length == 0) return Section.Dashboard;
+            if (path == "goals/create") return Section.NewGoal;
+            if (path == "goals" || path.StartsWith("goals/")) return Section.Goals;
+            return Section.None;
+        }
+    }
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="weather">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
-            </NavLink>
-        </div>
-    </nav>
-</div>
+    private string? ActiveClass(Section s) => Current == s ? "active" : null;
 
+    // Rendering null omits the attribute entirely.
+    private string? AriaCurrent(Section s) => Current == s ? "page" : null;
+}

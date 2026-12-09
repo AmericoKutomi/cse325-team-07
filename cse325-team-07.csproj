@@ -10,6 +10,15 @@
     <UserSecretsId>454eb441-4052-4831-9903-d77d4732c9f6</UserSecretsId>
   </PropertyGroup>
 
+  <!-- Debug builds pre-compress static assets with no real compression (to keep
+       builds fast), which also stops UseResponseCompression from compressing
+       them. Turning build compression off for Debug lets the middleware send
+       real Brotli/Gzip during local testing. Release/publish keeps the
+       pre-compressed gzip + brotli assets. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <CompressionEnabled>false</CompressionEnabled>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0">

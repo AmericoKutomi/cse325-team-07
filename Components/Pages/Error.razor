@@ -1,10 +1,10 @@
 ﻿@page "/Error"
 @using System.Diagnostics
 
-<PageTitle>Error</PageTitle>
+<PageTitle>Error – Goal Tracker</PageTitle>
 
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
+<h1 class="text-danger">Something went wrong</h1>
+<p>An error occurred while processing your request. Please try again, or go back to the <a href="/">Dashboard</a>.</p>
 
 @if (ShowRequestId)
 {
@@ -13,7 +13,7 @@
     </p>
 }
 
-<h3>Development Mode</h3>
+<h2>Development Mode</h2>
 <p>
     Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
 </p>
