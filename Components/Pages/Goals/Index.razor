@@ -12,8 +12,13 @@
 
 <PageTitle>My Goals – Goal Tracker</PageTitle>
 
-<h1>My Goals</h1>
-<a href="/goals/create" class="btn btn-primary mb-3">Create new goal</a>
+<div class="page-header">
+    <div>
+        <h1>My Goals</h1>
+        <p class="page-subtitle">Every goal you're working toward, with its progress.</p>
+    </div>
+    <a href="/goals/create" class="btn btn-primary">Create new goal</a>
+</div>
 
 @if (goals.Count == 0)
 {
@@ -25,13 +30,14 @@
 }
 else
 {
-    <table class="table">
+    <table class="table responsive-table">
         <caption class="visually-hidden">Your goals</caption>
         <thead>
             <tr>
                 <th scope="col">Title</th>
                 <th scope="col">Description</th>
                 <th scope="col">Target date</th>
+                <th scope="col">Progress</th>
                 <th scope="col">Actions</th>
             </tr>
         </thead>
@@ -39,11 +45,18 @@ else
             @foreach (var goal in goals)
             {
                 <tr>
-                    <td>@goal.Title</td>
-                    <td>@goal.Description</td>
-                    <td>@(goal.TargetDate?.ToString("MMM d, yyyy") ?? "—")</td>
-                    <td>
-                        <div class="d-flex align-items-center gap-2 flex-nowrap">
+                    <td data-label="Title" class="cell-title">@goal.Title</td>
+                    <td data-label="Description">@(string.IsNullOrWhiteSpace(goal.Description) ? "—" : goal.Description)</td>
+                    <td data-label="Target date">@(goal.TargetDate?.ToString("MMM d, yyyy") ?? "—")</td>
+                    <td data-label="Progress">
+                        <div class="goal-progress">
+                            <progress class="gt-progress" max="100" value="@goal.Percent"
+                                      aria-label="@($"{goal.Title} progress")">@goal.Percent%</progress>
+                            <span>@goal.Done of @goal.Total tasks (@goal.Percent%)</span>
+                        </div>
+                    </td>
+                    <td data-label="Actions">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
                             <a href="/goals/@goal.Id/tasks" class="btn btn-sm btn-primary">
                                 Tasks<span class="visually-hidden"> for goal: @goal.Title</span>
                             </a>
@@ -64,25 +77,66 @@ else
 }
 
 @code {
-    private string? userId;
-    private List<Goal> goals = [];
+    private List<GoalRow> goals = [];
+
+    private sealed class GoalRow
+    {
+        public int Id { get; init; }
+        public string Title { get; init; } = string.Empty;
+        public string? Description { get; init; }
+        public DateTime? TargetDate { get; init; }
+        public int Total { get; set; }
+        public int Done { get; set; }
+        public int Percent => Total == 0 ? 0 : (int)Math.Round(Done * 100d / Total);
+    }
+
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-
         var user = authState.User;
 
-        if (user.Identity?.IsAuthenticated == true)
+        var userId = user.Identity?.IsAuthenticated == true
+            ? user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            : null;
+
+        if (string.IsNullOrEmpty(userId))
         {
-            userId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            return;
         }
 
-        if (!string.IsNullOrEmpty(userId))
+        // Read-only list: no change tracking, only the columns we show.
+        goals = await DbContext.Goals.AsNoTracking()
+            .Where(g => g.UserId == userId)
+            .OrderBy(g => g.TargetDate == null)
+            .ThenBy(g => g.TargetDate)
+            .Select(g => new GoalRow
+            {
+                Id = g.Id,
+                Title = g.Title,
+                Description = g.Description,
+                TargetDate = g.TargetDate
+            })
+            .ToListAsync();
+
+        if (goals.Count == 0)
         {
-            goals = await DbContext.Goals
-                .Where(g => g.UserId == userId)
-                .OrderBy(g => g.TargetDate)
-                .ToListAsync();
+            return;
+        }
+
+        // Progress for all goals in ONE grouped query (no N+1).
+        var progress = await DbContext.Tasks.AsNoTracking()
+            .Where(t => t.Goal != null && t.Goal.UserId == userId)
+            .GroupBy(t => t.GoalId)
+            .Select(g => new { GoalId = g.Key, Total = g.Count(), Done = g.Count(t => t.IsCompleted) })
+            .ToDictionaryAsync(x => x.GoalId);
+
+        foreach (var goal in goals)
+        {
+            if (progress.TryGetValue(goal.Id, out var p))
+            {
+                goal.Total = p.Total;
+                goal.Done = p.Done;
+            }
         }
     }
 }

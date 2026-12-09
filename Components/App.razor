@@ -6,11 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
     <ResourcePreloader />
-    <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
-    <link rel="stylesheet" href="@Assets["app.css"]" />
+    @* Three stylesheets, all same-origin: only the Bootstrap rules we use
+       (tools/purge-bootstrap.py), scoped component styles, then our theme. *@
+    <link rel="stylesheet" href="@Assets["css/bootstrap.subset.css"]" />
     <link rel="stylesheet" href="@Assets["cse325-team-07.styles.css"]" />
-    <link rel="stylesheet" href="@Assets["dashboard.css"]" />
-    <link rel="stylesheet" href="@Assets["auth.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
     <ImportMap />
     <link rel="icon" type="image/png" href="favicon.png" />
     <HeadOutlet />
