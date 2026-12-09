@@ -9,7 +9,7 @@
 @inject AppDbContext DbContext
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
-<PageTitle>Dashboard</PageTitle>
+<PageTitle>Dashboard – Goal Tracker</PageTitle>
 
 <div class="section-head">
     <div>
@@ -72,9 +72,8 @@
                     {
                         <small class="group-date">Target: @goal.TargetDate.Value.ToString("MMM d, yyyy")</small>
                     }
-                    <div class="progress-bar-track" aria-label="@($"{GetProgress(goal, tasks)}% complete")">
-                        <span class="progress-bar-fill" style="@($"--w:{GetProgress(goal, tasks)}%")"></span>
-                    </div>
+                    <progress class="group-progressbar" max="100" value="@GetProgress(goal, tasks)"
+                              aria-label="@($"{goal.Title} progress")">@GetProgress(goal, tasks)%</progress>
                 </a>
             }
         </div>
@@ -93,7 +92,7 @@
     <div class="board">
         <div class="col-card">
             <div class="col-head">
-                <span>Pending</span>
+                <h3>Pending</h3>
                 <span class="pill-n">@pendingTasks.Count</span>
             </div>
             @if (pendingTasks.Count == 0)
@@ -105,7 +104,8 @@
                 @foreach (var task in pendingTasks)
                 {
                     <div class="item">
-                        <span class="chip @GetPriorityClass(task.Priority)">@task.Priority.ToString()[0]</span>
+                        <span class="chip @GetPriorityClass(task.Priority)" aria-hidden="true">@task.Priority.ToString()[0]</span>
+                        <span class="visually-hidden">@task.Priority priority:</span>
                         <em title="@task.Title">@task.Title</em>
                         <small>@task.Goal?.Title</small>
                     </div>
@@ -116,7 +116,7 @@
 
         <div class="col-card">
             <div class="col-head">
-                <span>Completed</span>
+                <h3>Completed</h3>
                 <span class="pill-n">@completedTasks.Count</span>
             </div>
             @if (completedTasks.Count == 0)
@@ -128,7 +128,8 @@
                 @foreach (var task in completedTasks)
                 {
                     <div class="item">
-                        <span class="check" aria-label="Completed">&#10003;</span>
+                        <span class="check" aria-hidden="true">&#10003;</span>
+                        <span class="visually-hidden">Completed:</span>
                         <em title="@task.Title">@task.Title</em>
                         <small>@task.Goal?.Title</small>
                     </div>
@@ -139,7 +140,7 @@
 
         <div class="col-card">
             <div class="col-head">
-                <span>Overdue</span>
+                <h3>Overdue</h3>
                 <span class="pill-n">@overdueTasks.Count</span>
             </div>
             @if (overdueTasks.Count == 0)
@@ -151,7 +152,8 @@
                 @foreach (var task in overdueTasks)
                 {
                     <div class="item">
-                        <span class="chip high">!</span>
+                        <span class="chip high" aria-hidden="true">!</span>
+                        <span class="visually-hidden">Overdue:</span>
                         <em title="@task.Title">@task.Title</em>
                         <small>@task.DueDate?.ToString("MMM d")</small>
                     </div>

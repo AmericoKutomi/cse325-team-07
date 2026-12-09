@@ -10,29 +10,34 @@
 @inject AppDbContext DbContext
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
-<PageTitle>Create Goal</PageTitle>
+<PageTitle>New goal – Goal Tracker</PageTitle>
 
-<h1>Create a Goal</h1>
+<h1>Create a goal</h1>
+<p class="page-subtitle mb-3">Fields marked <span class="required-mark" aria-hidden="true">*</span><span class="visually-hidden">with an asterisk</span> are required.</p>
 <EditForm Model="goal" FormName="create-goal" OnValidSubmit="CreateGoal">
     <DataAnnotationsValidator />
-    <ValidationSummary />
+    <div role="alert"><ValidationSummary /></div>
 
     <div class="mb-3">
-        <label class="form-label">Title</label>
-        <InputText class="form-control" @bind-Value="goal.Title" />
-        <ValidationMessage For="@(() => goal.Title)" />
+        <label for="goal-title" class="form-label">Title <span class="required-mark" aria-hidden="true">*</span></label>
+        <InputText id="goal-title" class="form-control" @bind-Value="goal.Title" maxlength="100"
+                   aria-required="true" aria-describedby="goal-title-error" autocomplete="off" />
+        <div id="goal-title-error"><ValidationMessage For="@(() => goal.Title)" /></div>
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Description</label>
-        <InputTextArea class="form-control" @bind-Value="goal.Description" />
-        <ValidationMessage For="@(() => goal.Description)" />
+        <label for="goal-description" class="form-label">Description</label>
+        <InputTextArea id="goal-description" class="form-control" rows="3" @bind-Value="goal.Description" maxlength="500"
+                       aria-describedby="goal-description-hint goal-description-error" />
+        <div id="goal-description-hint" class="form-text">Optional. Up to 500 characters.</div>
+        <div id="goal-description-error"><ValidationMessage For="@(() => goal.Description)" /></div>
     </div>
 
     <div class="mb-3">
-        <label class="form-label">Target Date</label>
-        <InputDate class="form-control" @bind-Value="goal.TargetDate" />
-        <ValidationMessage For="@(() => goal.TargetDate)" />
+        <label for="goal-target-date" class="form-label">Target date</label>
+        <InputDate id="goal-target-date" class="form-control" @bind-Value="goal.TargetDate"
+                   aria-describedby="goal-target-date-error" />
+        <div id="goal-target-date-error"><ValidationMessage For="@(() => goal.TargetDate)" /></div>
     </div>
 
     <button type="submit" class="btn btn-primary">Create Goal</button>

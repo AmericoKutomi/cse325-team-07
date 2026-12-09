@@ -10,12 +10,10 @@
 @inject AppDbContext DbContext
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
-<PageTitle>My Goals</PageTitle>
+<PageTitle>My Goals – Goal Tracker</PageTitle>
 
 <h1>My Goals</h1>
-<a href="/goals/create" class="btn btn-success mb-3">
-    <i class="bi bi-plus-circle"></i> Create New Goal
-</a>
+<a href="/goals/create" class="btn btn-primary mb-3">Create new goal</a>
 
 @if (goals.Count == 0)
 {
@@ -28,12 +26,13 @@
 else
 {
     <table class="table">
+        <caption class="visually-hidden">Your goals</caption>
         <thead>
             <tr>
-                <th>Title</th>
-                <th>Description</th>
-                <th>Target Date</th>
-                <th>Actions</th>
+                <th scope="col">Title</th>
+                <th scope="col">Description</th>
+                <th scope="col">Target date</th>
+                <th scope="col">Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -42,19 +41,19 @@ else
                 <tr>
                     <td>@goal.Title</td>
                     <td>@goal.Description</td>
-                    <td>@goal.TargetDate?.ToString("yyyy-MM-dd")</td>
+                    <td>@(goal.TargetDate?.ToString("MMM d, yyyy") ?? "—")</td>
                     <td>
                         <div class="d-flex align-items-center gap-2 flex-nowrap">
-                            <a href="/goals/@goal.Id/tasks" class="btn btn-sm btn-info">
-                                Tasks
+                            <a href="/goals/@goal.Id/tasks" class="btn btn-sm btn-primary">
+                                Tasks<span class="visually-hidden"> for goal: @goal.Title</span>
                             </a>
 
-                            <a href="/goals/edit/@goal.Id" class="btn btn-sm btn-primary">
-                                Edit
+                            <a href="/goals/edit/@goal.Id" class="btn btn-sm btn-secondary">
+                                Edit<span class="visually-hidden"> goal: @goal.Title</span>
                             </a>
 
-                            <a href="/goals/delete/@goal.Id" class="btn btn-sm btn-danger">
-                                Delete
+                            <a href="/goals/delete/@goal.Id" class="btn btn-sm btn-outline-danger">
+                                Delete<span class="visually-hidden"> goal: @goal.Title</span>
                             </a>
                         </div>
                     </td>

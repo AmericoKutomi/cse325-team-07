@@ -4,7 +4,10 @@
     --bg-page: #f3f6fd;
     --bg-card: #fff;
     --text: #232634;
-    --text-muted: #6b7080;
+    --text-muted: #5d6275;
+    --primary-dark: #4646c8;
+    --success: #1f7a4d;
+    --danger: #c8364f;
     --primary: #5b5be6;
     --primary-2: #4f7cf2;
     --purple: #b388fb;
@@ -77,8 +80,9 @@ body .page main {
     background: var(--bg-page);
 }
 
-body .page article.content {
+body .page main.content {
     padding-top: .5rem;
+    padding-bottom: 1rem;
 }
 
 @media (min-width: 641px) {
@@ -102,7 +106,7 @@ body .page .nav-item .nav-link:hover {
 
 body .page .nav-item a.active {
     background: #e4e2ff;
-    color: var(--primary);
+    color: #4848c8;
     font-weight: 500;
 }
 
@@ -117,9 +121,6 @@ body .page .nav-item a.active::before {
     background: var(--primary);
 }
 
-body .page .nav-item .bi {
-    filter: invert(.35);
-}
 
 body .page .top-row a,
 body .page .top-row .btn-link {
@@ -138,25 +139,39 @@ body .page .top-row .btn-link {
 }
 
 .btn-primary {
-    background: var(--primary-2);
+    background: var(--primary);
     color: #fff;
 }
 
-.btn-primary:hover {
-    background: var(--primary);
+.btn-primary:hover,
+.btn-primary:focus-visible {
+    background: var(--primary-dark);
+    color: #fff;
 }
 
 .btn-success {
-    background: var(--green);
+    background: var(--success);
+    color: #fff;
 }
 
 .btn-info {
     background: var(--purple);
-    color: #fff;
+    color: var(--text);
 }
 
 .btn-danger {
-    background: #ee5a78;
+    background: var(--danger);
+    color: #fff;
+}
+
+.btn-danger:hover {
+    background: #a82c43;
+    color: #fff;
+}
+
+.btn-secondary:hover {
+    background: #d6dbf0;
+    color: var(--text);
 }
 
 .btn-secondary {
@@ -164,12 +179,10 @@ body .page .top-row .btn-link {
     color: var(--text);
 }
 
-.btn:focus,
-.btn:active:focus,
 .form-control:focus,
-.form-select:focus,
-.form-check-input:focus {
-    box-shadow: 0 0 0 .15rem #fff, 0 0 0 .3rem rgba(91, 91, 230, .45);
+.form-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 .2rem rgba(91, 91, 230, .25);
 }
 
 .card {
@@ -232,7 +245,7 @@ body .page .top-row .btn-link {
 
 .text-bg-success {
     background: #d6f1e2 !important;
-    color: #2f9660 !important;
+    color: #1d6b42 !important;
 }
 
 .text-bg-secondary {
@@ -245,9 +258,6 @@ body .page .top-row .btn-link {
     border-radius: var(--radius-md);
 }
 
-.validation-message {
-    color: #e5484d;
-}
 
 .groups {
     display: grid;
@@ -260,15 +270,19 @@ body .page .top-row .btn-link {
     position: relative;
     overflow: hidden;
     border-radius: var(--radius-md);
-    color: #fff;
+    color: var(--text);
     padding: 1rem 1rem 3.4rem;
     background: var(--g);
     text-decoration: none;
 }
 
 .group:hover {
-    color: #fff;
+    color: var(--text);
     transform: translateY(-2px);
+}
+
+.group {
+    transition: transform .15s ease;
 }
 
 .group h3 {
@@ -279,7 +293,6 @@ body .page .top-row .btn-link {
 
 .group p {
     font-size: .88rem;
-    opacity: .92;
     margin: 0;
     white-space: nowrap;
     overflow: hidden;
@@ -288,8 +301,8 @@ body .page .top-row .btn-link {
 
 .group-progress,
 .group-date {
-    font-size: .78rem;
-    opacity: .9;
+    font-size: .8rem;
+    font-weight: 500;
 }
 
 .group-date {
@@ -297,41 +310,57 @@ body .page .top-row .btn-link {
     margin-top: .3rem;
 }
 
-.progress-bar-track {
+/* Goal-card progress bar: a native <progress> pinned to the card bottom. */
+.group-progressbar {
+    -webkit-appearance: none;
+    appearance: none;
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
+    width: 100%;
     height: 26px;
+    border: 0;
+    border-radius: 0;
+    background: var(--track);
+    color: var(--text);
+}
+
+.group-progressbar::-webkit-progress-bar {
     background: var(--track);
 }
 
-.progress-bar-fill {
-    display: block;
-    height: 100%;
-    width: var(--w);
+.group-progressbar::-webkit-progress-value {
+    background: var(--bar);
+}
+
+.group-progressbar::-moz-progress-bar {
     background: var(--bar);
 }
 
 .g-purple {
+    --bar-solid: #9a62ee;
     --g: var(--purple);
     --track: #c3a3fb;
     --bar: linear-gradient(90deg, #9a62ee, #b24df2);
 }
 
 .g-blue {
+    --bar-solid: #4a67ea;
     --g: var(--blue);
     --track: #9db3fd;
     --bar: linear-gradient(90deg, #4a67ea, #2f8fe8);
 }
 
 .g-yellow {
+    --bar-solid: #ffb11f;
     --g: var(--yellow);
     --track: #ffd677;
     --bar: linear-gradient(90deg, #ffb11f, #f48a4a);
 }
 
 .g-pink {
+    --bar-solid: #ee4f88;
     --g: var(--pink);
     --track: #ff9bea;
     --bar: linear-gradient(90deg, #ee4f88, #f5564e);
@@ -352,6 +381,12 @@ body .page .top-row .btn-link {
     display: flex;
     flex-direction: column;
     box-shadow: 0 2px 12px rgba(60, 70, 130, .04);
+}
+
+.col-head h3 {
+    font-size: 1.25rem;
+    font-weight: 500;
+    margin: 0;
 }
 
 .col-head {
@@ -402,23 +437,23 @@ body .page .top-row .btn-link {
 }
 
 .chip.low {
-    --c: #4cba7d;
+    --c: #1f7a4d;
 }
 
 .chip.medium {
-    --c: #f59a3c;
+    --c: #b45309;
 }
 
 .chip.high {
-    --c: #ee4f88;
+    --c: #c8364f;
 }
 
 .check {
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: #bfe8cf;
-    color: var(--green);
+    background: #d6f1e2;
+    color: #1d6b42;
     display: grid;
     place-items: center;
     font-size: .8rem;
@@ -478,7 +513,7 @@ body .page .top-row .btn-link {
 }
 
 .tab.active {
-    background: var(--primary-2);
+    background: var(--primary);
     color: #fff;
 }
 
@@ -534,10 +569,7 @@ body .page .top-row .btn-link {
         background: #f0efff;
     }
 
-    body .page .navbar-toggler {
-        filter: invert(1);
-    }
-
+    
     .tab {
         width: auto;
         padding: .6rem 1rem;
@@ -612,7 +644,7 @@ body .page .top-row .btn-link {
     border: 0;
     border-radius: var(--radius-pill);
     background: #e4e2ff;
-    color: var(--primary);
+    color: var(--primary-dark);
     overflow: hidden;
 }
 
@@ -704,7 +736,7 @@ body .page .top-row .btn-link {
 }
 
 .filter-tab.active .filter-count {
-    background: rgba(255, 255, 255, .25);
+    background: rgba(0, 0, 0, .25);
 }
 
 .sort-control {
@@ -841,4 +873,14 @@ body .page .top-row .btn-link {
 
 .breadcrumbs [aria-current="page"] {
     color: var(--text-muted);
+}
+
+.detail-list dt {
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.detail-list dd {
+    margin-bottom: .75rem;
 }
