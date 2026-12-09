@@ -21,18 +21,56 @@ This report records the quality checks we ran before and after the final polish
 Run in Chrome DevTools → Lighthouse, categories Performance, Accessibility,
 Best Practices, SEO. Logged-in pages are tested while signed in.
 
-> The automated Lighthouse CLI run was not available in the polish session, so
-> the Before scores still need to be filled in by hand from Chrome DevTools
-> against the `d809ed0` build. The After scores are filled in during Phase 10.
+### How we measure
 
-### Before (mobile)
+- **Before:** Chrome DevTools Lighthouse, **mobile**, against a **Debug**
+  build started with `dotnet run` on `main` at commit `d809ed0`.
+- **After (required):** measured **the same way** (Chrome DevTools, mobile,
+  Debug `dotnet run`), on `feature/final-polish`, so Before and After are a
+  fair comparison.
+- **After (bonus):** a second run against a **Release** build
+  (`dotnet run -c Release`), which is closer to production and is what the
+  Performance ≥ 90 target is judged against.
+
+### Before (mobile, Debug)
 
 | Page | Performance | Accessibility | Best Practices | SEO |
 | --- | --- | --- | --- | --- |
-| `/account/login` | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| `/account/login` | 78 | 94 | 100 | 90 |
 | `/` (dashboard) | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
 | `/goals` | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
 | `/goals/{id}/tasks` | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+
+Metrics for `/account/login`:
+
+| FCP | LCP | TBT | CLS | Speed Index |
+| --- | --- | --- | --- | --- |
+| 3.8 s | 3.8 s | 0 ms | 0 | 5.1 s |
+
+Top Lighthouse opportunities on `/account/login`:
+
+| Audit | Estimated savings |
+| --- | --- |
+| Eliminate render-blocking requests | ~3,000 ms |
+| Reduce unused CSS | 219 KiB |
+| Reduce unused JavaScript | 141 KiB |
+| Minify CSS | 5 KiB |
+| Minify JavaScript | 60 KiB |
+
+> The login page loads only one script of our own choosing
+> (`_framework/blazor.web.js`), so the JavaScript findings come from the Blazor
+> framework script as served by the Debug build. The Release-mode bonus
+> measurement will show how much of this changes in production.
+
+### Planned response to the baseline
+
+- **Accessibility (Phase 3):** find and fix every failing Lighthouse
+  accessibility audit on these pages to reach 100.
+- **Performance (Phase 4), in this order:**
+  1. Render-blocking requests first: font and CSS loading (self-host or
+     preconnect fonts, `font-display: swap`, no blocking `@import`).
+  2. Reduce unused Bootstrap CSS without breaking layouts.
+  3. Enable response compression (Brotli and Gzip) for HTML responses.
 
 ### Before (desktop)
 
@@ -43,7 +81,11 @@ Best Practices, SEO. Logged-in pages are tested while signed in.
 | `/goals` | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
 | `/goals/{id}/tasks` | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
 
-### After (mobile)
+### After (mobile, Debug, same method as Before)
+
+_To be filled in after Phase 10._
+
+### After (mobile, Release, bonus)
 
 _To be filled in after Phase 10._
 
