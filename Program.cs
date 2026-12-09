@@ -36,6 +36,13 @@ builder.Services
     })
     .AddIdentityCookies();
 
+// Send unauthenticated and forbidden requests to our own (lowercase) routes.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/account/login";
+    options.AccessDeniedPath = "/account/access-denied";
+});
+
 builder.Services.AddAuthorization();
 builder.Services.AddCascadingAuthenticationState();
 

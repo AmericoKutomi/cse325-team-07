@@ -48,8 +48,23 @@
     [SupplyParameterFromForm(FormName = "login")]
     private LoginViewModel Input { get; set; } = default!;
 
+    // Where to send the user after a successful login. Set by RedirectToLogin
+    // and by the cookie middleware (which uses "ReturnUrl"; query names are
+    // matched case-insensitively).
+    [SupplyParameterFromQuery(Name = "returnUrl")]
+    private string? ReturnUrl { get; set; }
+
     protected override void OnInitialized() => Input ??= new();
     private string? ErrorMessage { get; set; }
+
+    // Only allow app-relative paths such as "/goals/3/tasks". This blocks
+    // open redirects like "https://evil.example" or "//evil.example".
+    private static bool IsLocalUrl(string? url) =>
+        !string.IsNullOrEmpty(url) &&
+        url.StartsWith('/') &&
+        !url.StartsWith("//") &&
+        !url.StartsWith("/\\") &&
+        Uri.IsWellFormedUriString(url, UriKind.Relative);
 
     private async Task LoginAsync()
     {
@@ -80,6 +95,6 @@
             return;
         }
 
-        Navigation.NavigateTo("/", forceLoad: true);
+        Navigation.NavigateTo(IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/", forceLoad: true);
     }
 }
