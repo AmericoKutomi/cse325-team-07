@@ -4,14 +4,15 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Goal Tracker helps you set personal goals, break them into tasks with priorities and due dates, and track your progress." />
+    <meta name="theme-color" content="#5b5be6" />
     <base href="/" />
     <ResourcePreloader />
-    @* Three stylesheets, all same-origin: only the Bootstrap rules we use
-       (tools/purge-bootstrap.py), scoped component styles, then our theme. *@
+    @* Two same-origin stylesheets: only the Bootstrap rules we use
+       (tools/purge-bootstrap.py), then our theme. No import map: no JS module
+       needs one, and leaving it out avoids an inline script (CSP). *@
     <link rel="stylesheet" href="@Assets["css/bootstrap.subset.css"]" />
-    <link rel="stylesheet" href="@Assets["cse325-team-07.styles.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
-    <ImportMap />
     <link rel="icon" type="image/png" href="favicon.png" />
     <HeadOutlet />
 </head>

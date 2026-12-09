@@ -49,76 +49,153 @@ h1 {
     font-weight: 600;
 }
 
-body .page {
+/* ---------- Layout: page shell, sidebar, header ----------
+   (Previously MainLayout.razor.css and NavMenu.razor.css. Plain global CSS
+   avoids Blazor's b-xxxx scoped attributes, which are not valid HTML, and
+   saves one stylesheet request.) */
+
+.page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
     background: var(--bg-page);
 }
 
-body .page .sidebar {
-    background: #e7e6f5;
-    background-image: none;
-    border-right: 1px solid #e1e0fa;
+.main-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
 }
 
-body .page .top-row {
-    background: transparent;
-    border-bottom: 0;
-    height: 4.5rem;
-}
-
-body .page .sidebar .top-row {
-    background: transparent;
-    min-height: 4.5rem;
-}
-
-body .page .navbar-brand {
-    color: var(--text);
-    font-size: 1.7rem;
-    font-weight: 500;
-    line-height: 1.15;
-    margin: 0;
-}
-
-body .page .brand-slogan {
-    color: var(--text-muted);
-    font-size: .72rem;
-    margin: .2rem 0 0;
-}
-
-body .page main {
-    background: var(--bg-page);
-}
-
-body .page main.content {
+.main-col > main {
+    flex: 1;
     padding-top: .5rem;
     padding-bottom: 1rem;
 }
 
-@media (min-width: 641px) {
-    body .page .sidebar {
-        width: 280px;
-    }
+.sidebar {
+    background: #f0efff;
+    border-bottom: 1px solid #e1e0fa;
 }
 
-body .page .nav-item .nav-link {
-    color: #4b4f60;
-    border-radius: 12px;
-    height: 3.2rem;
-    font-size: 1.05rem;
+.sidebar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 4.5rem;
+    padding: .75rem 1rem;
+}
+
+.navbar-brand {
+    display: inline-block;
+    color: var(--text);
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.15;
+    text-decoration: none;
+}
+
+.navbar-brand:hover {
+    color: var(--primary-dark);
+}
+
+.brand-slogan {
+    color: var(--text-muted);
+    font-size: .78rem;
+    margin: .2rem 0 0;
+}
+
+.navbar-toggler {
+    flex: none;
+    width: 3rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 1px solid #c9c8ea;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+.navbar-toggler[aria-expanded="true"] {
+    background: #e4e2ff;
+}
+
+/* Three-line "hamburger" icon drawn with CSS. */
+.navbar-toggler-bars,
+.navbar-toggler-bars::before,
+.navbar-toggler-bars::after {
+    display: block;
+    width: 1.4rem;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--text);
     position: relative;
 }
 
-body .page .nav-item .nav-link:hover {
+.navbar-toggler-bars::before,
+.navbar-toggler-bars::after {
+    content: "";
+    position: absolute;
+    left: 0;
+}
+
+.navbar-toggler-bars::before {
+    top: -7px;
+}
+
+.navbar-toggler-bars::after {
+    top: 7px;
+}
+
+/* Collapsed on phones until the toggle button opens it (site.js). */
+.nav-scrollable {
+    display: none;
+}
+
+.nav-scrollable.is-open {
+    display: block;
+}
+
+.main-nav {
+    list-style: none;
+    margin: 0;
+    padding: .5rem 1rem 1rem;
+}
+
+.main-nav li {
+    padding-bottom: .4rem;
+}
+
+.main-nav .nav-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0 1rem;
+    border-radius: 12px;
+    color: #4b4f60;
+    font-size: 1.05rem;
+    text-decoration: none;
+}
+
+.main-nav .nav-link:hover {
     background: #e7e6fb;
     color: var(--text);
 }
 
-body .page .nav-item a.active {
+.main-nav .nav-link.active {
     background: #e4e2ff;
     color: #4848c8;
-    font-weight: 500;
+    font-weight: 600;
 }
 
-body .page .nav-item a.active::before {
+.main-nav .nav-link.active::before {
     content: "";
     position: absolute;
     left: -1rem;
@@ -129,10 +206,130 @@ body .page .nav-item a.active::before {
     background: var(--primary);
 }
 
+.nav-icon {
+    display: inline-block;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-right: .75rem;
+    flex: none;
+    background-size: cover;
+}
 
-body .page .top-row a,
-body .page .top-row .btn-link {
+.nav-icon-home {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23232634' viewBox='0 0 16 16'%3E%3Cpath d='M6.5 14.5v-3.505c0-.245.25-.495.5-.495h2c.25 0 .5.25.5.5v3.5a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5Z'/%3E%3C/svg%3E");
+}
+
+.nav-icon-goals {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23232634' stroke-width='1.5' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7'/%3E%3Ccircle cx='8' cy='8' r='4'/%3E%3Ccircle cx='8' cy='8' r='1'/%3E%3C/svg%3E");
+}
+
+.nav-icon-plus {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%23232634' viewBox='0 0 16 16'%3E%3Cpath d='M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2zm6.5 4.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3a.5.5 0 0 1 1 0z'/%3E%3C/svg%3E");
+}
+
+.nav-icon-login {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23232634' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4'/%3E%3Cpath d='M10 17l5-5-5-5'/%3E%3Cpath d='M15 12H3'/%3E%3C/svg%3E");
+}
+
+.nav-icon-person {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23232634' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7'/%3E%3C/svg%3E");
+}
+
+.app-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: .5rem 1.25rem;
+    min-height: 4rem;
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+    background: var(--bg-page);
+}
+
+.app-header a:not(.btn) {
     color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.app-header .btn-link {
+    color: var(--text-muted);
+    padding: .4rem .25rem;
+    min-height: 2.25rem;
+}
+
+.greeting {
+    color: var(--text);
+    font-weight: 500;
+}
+
+@media (min-width: 641px) {
+    .page {
+        flex-direction: row;
+    }
+
+    .sidebar {
+        width: 280px;
+        height: 100vh;
+        position: sticky;
+        top: 0;
+        flex: none;
+        background: #e7e6f5;
+        border-bottom: 0;
+        border-right: 1px solid #e1e0fa;
+    }
+
+    .navbar-toggler {
+        display: none;
+    }
+
+    .nav-scrollable {
+        /* Never collapse the sidebar on wide screens */
+        display: block;
+        height: calc(100vh - 4.5rem);
+        overflow-y: auto;
+    }
+
+    .app-header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+
+    .app-header,
+    .main-col > main,
+    .main-col > .site-footer {
+        padding-left: 2rem !important;
+        padding-right: 1.5rem !important;
+    }
+}
+
+#blazor-error-ui {
+    color-scheme: light;
+    background: #fff8c5;
+    color: var(--text);
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, .2);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: .6rem 3.5rem .7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+    position: absolute;
+    right: .75rem;
+    top: .35rem;
+    min-width: 2rem;
+    min-height: 2rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
 }
 
 .btn {
@@ -515,28 +712,6 @@ body .page .top-row .btn-link {
     margin-bottom: .25rem;
 }
 
-.tabs {
-    display: flex;
-    gap: .6rem;
-    flex-wrap: wrap;
-}
-
-.tab {
-    background: #fff;
-    border: 0;
-    border-radius: var(--radius-pill);
-    padding: .65rem 0;
-    width: 110px;
-    font-size: .95rem;
-    text-align: center;
-    text-decoration: none;
-}
-
-.tab.active {
-    background: var(--primary);
-    color: #fff;
-}
-
 .dashboard-summary {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -584,17 +759,6 @@ body .page .top-row .btn-link {
     color: var(--text-muted);
 }
 
-@media (max-width: 640.98px) {
-    body .page .sidebar {
-        background: #f0efff;
-    }
-
-    
-    .tab {
-        width: auto;
-        padding: .6rem 1rem;
-    }
-}
 
 /* ---------- Task Operations (Tasks page) ---------- */
 
@@ -1044,6 +1208,164 @@ html {
     }
 }
 
+/* ---------- Reconnect dialog (was ReconnectModal.razor.css) ---------- */
+
+.components-reconnect-first-attempt-visible,
+.components-reconnect-repeated-attempt-visible,
+.components-reconnect-failed-visible,
+.components-pause-visible,
+.components-resume-failed-visible,
+.components-rejoining-animation {
+    display: none;
+}
+
+#components-reconnect-modal.components-reconnect-show .components-reconnect-first-attempt-visible,
+#components-reconnect-modal.components-reconnect-show .components-rejoining-animation,
+#components-reconnect-modal.components-reconnect-paused .components-pause-visible,
+#components-reconnect-modal.components-reconnect-resume-failed .components-resume-failed-visible,
+#components-reconnect-modal.components-reconnect-retrying,
+#components-reconnect-modal.components-reconnect-retrying .components-reconnect-repeated-attempt-visible,
+#components-reconnect-modal.components-reconnect-retrying .components-rejoining-animation,
+#components-reconnect-modal.components-reconnect-failed,
+#components-reconnect-modal.components-reconnect-failed .components-reconnect-failed-visible {
+    display: block;
+}
+
+
+#components-reconnect-modal {
+    background-color: white;
+    width: 20rem;
+    margin: 20vh auto;
+    padding: 2rem;
+    border: 0;
+    border-radius: 0.5rem;
+    box-shadow: 0 3px 6px 2px rgba(0, 0, 0, 0.3);
+    opacity: 0;
+        animation: components-reconnect-modal-fadeOutOpacity 0.5s both;
+}
+
+#components-reconnect-modal[open] {
+    animation: components-reconnect-modal-slideUp 1.5s cubic-bezier(.05, .89, .25, 1.02) 0.3s, components-reconnect-modal-fadeInOpacity 0.5s ease-in-out 0.3s;
+    animation-fill-mode: both;
+}
+
+#components-reconnect-modal::backdrop {
+    background-color: rgba(0, 0, 0, 0.4);
+    animation: components-reconnect-modal-fadeInOpacity 0.5s ease-in-out;
+    opacity: 1;
+}
+
+@keyframes components-reconnect-modal-slideUp {
+    0% {
+        transform: translateY(30px) scale(0.95);
+    }
+
+    100% {
+        transform: translateY(0);
+    }
+}
+
+@keyframes components-reconnect-modal-fadeInOpacity {
+    0% {
+        opacity: 0;
+    }
+
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes components-reconnect-modal-fadeOutOpacity {
+    0% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}
+
+.components-reconnect-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+}
+
+#components-reconnect-modal p {
+    margin: 0;
+    text-align: center;
+}
+
+#components-reconnect-modal button {
+    border: 0;
+    background-color: var(--primary);
+    color: white;
+    padding: 6px 24px;
+    min-height: 2.25rem;
+    border-radius: 4px;
+}
+
+    #components-reconnect-modal button:hover {
+        background-color: var(--primary-dark);
+    }
+
+    #components-reconnect-modal button:active {
+        background-color: var(--primary);
+    }
+
+.components-rejoining-animation {
+    position: relative;
+    width: 80px;
+    height: 80px;
+}
+
+    .components-rejoining-animation div {
+        position: absolute;
+        border: 3px solid var(--primary);
+        opacity: 1;
+        border-radius: 50%;
+        animation: components-rejoining-animation 1.5s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+    }
+
+        .components-rejoining-animation div:nth-child(2) {
+            animation-delay: -0.5s;
+        }
+
+@keyframes components-rejoining-animation {
+    0% {
+        top: 40px;
+        left: 40px;
+        width: 0;
+        height: 0;
+        opacity: 0;
+    }
+
+    4.9% {
+        top: 40px;
+        left: 40px;
+        width: 0;
+        height: 0;
+        opacity: 0;
+    }
+
+    5% {
+        top: 40px;
+        left: 40px;
+        width: 0;
+        height: 0;
+        opacity: 1;
+    }
+
+    100% {
+        top: 0px;
+        left: 0px;
+        width: 80px;
+        height: 80px;
+        opacity: 0;
+    }
+}
+
 /* ---------- 3. Log in and Sign up pages (AuthLayout) ----------
     Uses the same tokens as the app.
    Layout originally designed by Nsikak: brand panel on the left, form card on
@@ -1227,8 +1549,7 @@ html {
         grid-template-columns: 1fr 1fr;
     }
 
-    .auth-card form > .mb-3:has(#register-first-name),
-    .auth-card form > .mb-3:has(#register-last-name) {
+    .auth-card form > .field-half {
         grid-column: auto;
     }
 }

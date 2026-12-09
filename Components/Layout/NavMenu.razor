@@ -1,7 +1,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject NavigationManager Navigation
 
-<div class="top-row navbar">
+<div class="sidebar-top">
     <div class="brand-copy">
         <a class="navbar-brand" href="/">Task Manager</a>
         <p class="brand-slogan">Measure progress. Drive improvement.</p>
@@ -15,15 +15,15 @@
 </div>
 
 <nav id="main-nav" class="nav-scrollable" aria-label="Main">
-    <ul class="nav flex-column">
-        <li class="nav-item px-3">
+    <ul class="main-nav">
+        <li>
             <a class="nav-link @ActiveClass(Section.Dashboard)" href="/" aria-current="@AriaCurrent(Section.Dashboard)">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Dashboard
+                <span class="nav-icon nav-icon-home" aria-hidden="true"></span> Dashboard
             </a>
         </li>
-        <li class="nav-item px-3">
+        <li>
             <a class="nav-link @ActiveClass(Section.Goals)" href="/goals" aria-current="@AriaCurrent(Section.Goals)">
-                <span class="bi bi-bullseye-nav-menu" aria-hidden="true"></span> My Goals
+                <span class="nav-icon nav-icon-goals" aria-hidden="true"></span> My Goals
             </a>
         </li>
     </ul>

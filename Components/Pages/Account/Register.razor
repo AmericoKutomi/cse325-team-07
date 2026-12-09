@@ -43,14 +43,14 @@
             <div id="register-email-error"><ValidationMessage For="@(() => Input.Email)" /></div>
         </div>
 
-        <div class="mb-3">
+        <div class="mb-3 field-half">
             <label for="register-first-name" class="form-label">First name</label>
             <InputText id="register-first-name" class="form-control" @bind-Value="Input.FirstName" autocomplete="given-name"
                        aria-required="true" aria-describedby="register-first-name-error" />
             <div id="register-first-name-error"><ValidationMessage For="@(() => Input.FirstName)" /></div>
         </div>
 
-        <div class="mb-3">
+        <div class="mb-3 field-half">
             <label for="register-last-name" class="form-label">Last name</label>
             <InputText id="register-last-name" class="form-control" @bind-Value="Input.LastName" autocomplete="family-name"
                        aria-required="true" aria-describedby="register-last-name-error" />

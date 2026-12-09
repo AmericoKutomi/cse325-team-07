@@ -82,6 +82,36 @@ if (!app.Environment.IsDevelopment())
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+// Security headers on every response.
+// The CSP only allows our own scripts, styles and connections: the app has
+// no inline <script> or style="" attributes, and Blazor's WebSocket is
+// same-origin ('self' covers ws:/wss: to the same host). In Development we
+// also allow localhost WebSockets so hot reload / browser refresh keep working.
+var connectSources = app.Environment.IsDevelopment()
+    ? "'self' ws://localhost:* wss://localhost:*"
+    : "'self'";
+var contentSecurityPolicy = string.Join("; ",
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    $"connect-src {connectSources}",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'");
+
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    headers["X-Frame-Options"] = "SAMEORIGIN";
+    headers["Content-Security-Policy"] = contentSecurityPolicy;
+    await next();
+});
+
 app.UseResponseCompression();
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
