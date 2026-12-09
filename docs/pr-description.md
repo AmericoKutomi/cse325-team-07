@@ -12,6 +12,23 @@ signed-in user, `[Authorize]` and antiforgery are unchanged, and the connection
 string still comes from user secrets or the
 `ConnectionStrings__DefaultConnection` environment variable.
 
+## Results
+
+Lighthouse, mobile, Before (`main` at `d809ed0`) → After (`462d4bb`). Scores
+are Performance / Accessibility / Best Practices / SEO.
+
+| Page | Before | After |
+| --- | --- | --- |
+| `/account/login` | 78 / 94 / 100 / 90 | **100 / 100 / 100 / 100** |
+| `/` (dashboard) | 73 / 95 / 100 / 90 | **100 / 100 / 100 / 100** |
+| `/goals` | 87 / 93 / 100 / 90 | **100 / 100 / 100 / 100** |
+| `/goals/{id}/tasks` | 87 / 77 / 100 / 90 | **99 / 100 / 100 / 100** |
+
+All four pages meet the targets: Accessibility 100, Best Practices 100,
+SEO ≥ 95, Performance ≥ 90. (The After `/goals` run had one goal in the list;
+the Before run was empty.) Full method and details are in
+`docs/quality-report.md`.
+
 ## 1. Functionality: Task Operations
 
 - **Fixed:** Edit, Delete, Confirm and Cancel on the Tasks page did nothing,
@@ -136,8 +153,8 @@ string still comes from user secrets or the
   order, contrast, target size, horizontal overflow. All pass.
 - Browser console: no errors and no CSP violations (apart from expected
   reconnect messages while the server was restarted).
-- **Still to do by hand:** Lighthouse After (mobile, same method), axe
-  DevTools, W3C validators and screenshots. Results go in
+- Lighthouse After (mobile, Debug): see Results above.
+- **Still to do by hand:** axe DevTools, W3C validators and screenshots. Results go in
   `docs/quality-report.md`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

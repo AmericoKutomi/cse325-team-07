@@ -41,14 +41,24 @@ Login metrics before: FCP 3.8 s, LCP 3.8 s, TBT 0 ms, CLS 0, Speed Index 5.1 s.
 
 ### After (mobile, Debug, same method)
 
-_Fill in after running Lighthouse on `feature/final-polish`._
+Run on commit `462d4bb` with Debug `dotnet run` (port 5026), signed in,
+"Clear storage" off. Each cell shows Before → After.
 
 | Page | Performance | Accessibility | Best Practices | SEO |
 | --- | --- | --- | --- | --- |
-| `/account/login` | | | | |
-| `/` (dashboard) | | | | |
-| `/goals` (empty) | | | | |
-| `/goals/{id}/tasks` | | | | |
+| `/account/login` | 78 → **100** | 94 → **100** | 100 → **100** | 90 → **100** |
+| `/` (dashboard) | 73 → **100** | 95 → **100** | 100 → **100** | 90 → **100** |
+| `/goals` | 87 → **100** | 93 → **100** | 100 → **100** | 90 → **100** |
+| `/goals/{id}/tasks` | 87 → **99** | 77 → **100** | 100 → **100** | 90 → **100** |
+
+All targets are met on all four pages: Accessibility 100, Best Practices 100,
+SEO 100 (target ≥ 95) and Performance 99–100 (target ≥ 90).
+
+Differences from the Before method:
+
+- **`/goals`:** the After run had one goal in the list. The Before run was the
+  empty state.
+- **Port:** the After run used port 5026. The port has no effect on the scores.
 
 ### After (mobile, Release, optional bonus)
 

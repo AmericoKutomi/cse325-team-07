@@ -3,6 +3,20 @@
 Presenter: Prosper. Read the **Say** lines in your own words. **Do** tells you
 what to click.
 
+## Results (to mention in the demo)
+
+Lighthouse scores on a phone, before → after
+(Performance / Accessibility / Best Practices / SEO):
+
+| Page | Before | After |
+| --- | --- | --- |
+| Log in | 78 / 94 / 100 / 90 | 100 / 100 / 100 / 100 |
+| Dashboard | 73 / 95 / 100 / 90 | 100 / 100 / 100 / 100 |
+| My Goals | 87 / 93 / 100 / 90 | 100 / 100 / 100 / 100 |
+| Tasks | 87 / 77 / 100 / 90 | 99 / 100 / 100 / 100 |
+
+The big one: Tasks accessibility went from **77 to 100**.
+
 ## Before you record
 
 - Run the app (`dotnet run`) and open http://localhost:5023.
@@ -84,7 +98,8 @@ red badge, so it's easy to spot."
 name, the form labels weren't connected to the fields, and some text was too
 light. I fixed each problem. Now every field has a label, every button says
 which task it's for, and the colors pass contrast checks. The score is now
-100."
+100. The other pages are at 100 too, and every page now scores 99 or 100
+for speed."
 
 **Do:** Back in the app, press **Tab** a few times to show the focus outline,
 then tick a checkbox with the **Space** key.
