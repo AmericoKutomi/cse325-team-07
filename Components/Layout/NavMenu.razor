@@ -16,16 +16,37 @@
 
 <nav id="main-nav" class="nav-scrollable" aria-label="Main">
     <ul class="main-nav">
-        <li>
-            <a class="nav-link @ActiveClass(Section.Dashboard)" href="/" aria-current="@AriaCurrent(Section.Dashboard)">
-                <span class="nav-icon nav-icon-home" aria-hidden="true"></span> Dashboard
-            </a>
-        </li>
-        <li>
-            <a class="nav-link @ActiveClass(Section.Goals)" href="/goals" aria-current="@AriaCurrent(Section.Goals)">
-                <span class="nav-icon nav-icon-goals" aria-hidden="true"></span> My Goals
-            </a>
-        </li>
+        <AuthorizeView>
+            <Authorized>
+                <li>
+                    <a class="nav-link @ActiveClass(Section.Dashboard)" href="/" aria-current="@AriaCurrent(Section.Dashboard)">
+                        <span class="nav-icon nav-icon-home" aria-hidden="true"></span> Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link @ActiveClass(Section.Goals)" href="/goals" aria-current="@AriaCurrent(Section.Goals)">
+                        <span class="nav-icon nav-icon-goals" aria-hidden="true"></span> My Goals
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link @ActiveClass(Section.NewGoal)" href="/goals/create" aria-current="@AriaCurrent(Section.NewGoal)">
+                        <span class="nav-icon nav-icon-plus" aria-hidden="true"></span> New Goal
+                    </a>
+                </li>
+            </Authorized>
+            <NotAuthorized>
+                <li>
+                    <a class="nav-link" href="/account/login">
+                        <span class="nav-icon nav-icon-login" aria-hidden="true"></span> Log in
+                    </a>
+                </li>
+                <li>
+                    <a class="nav-link" href="/account/register">
+                        <span class="nav-icon nav-icon-person" aria-hidden="true"></span> Sign up
+                    </a>
+                </li>
+            </NotAuthorized>
+        </AuthorizeView>
     </ul>
 </nav>
 

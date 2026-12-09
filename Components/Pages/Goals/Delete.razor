@@ -13,6 +13,8 @@
 
 <PageTitle>Delete goal – Goal Tracker</PageTitle>
 
+<Breadcrumbs Items="@([new("Dashboard", "/"), new("My Goals", "/goals"), .. GoalCrumbs, new("Delete", null)])" />
+
 <h1>Delete goal</h1>
 
 @if (notFound)
@@ -61,6 +63,11 @@ else
     private Goal? goal;
     private string? userId;
     private bool notFound;
+
+    // Breadcrumb link back to the goal's tasks (left out if the goal isn't found).
+    private IEnumerable<BreadcrumbItem> GoalCrumbs => goal is null || notFound
+        ? []
+        : [new(string.IsNullOrWhiteSpace(goal.Title) ? "Goal" : goal.Title, $"/goals/{id}/tasks")];
 
     protected override async Task OnInitializedAsync()
     {

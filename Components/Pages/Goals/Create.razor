@@ -12,6 +12,8 @@
 @inject NavigationManager Navigation
 <PageTitle>New goal – Goal Tracker</PageTitle>
 
+<Breadcrumbs Items="@([new("Dashboard", "/"), new("My Goals", "/goals"), new("New goal", null)])" />
+
 <h1>Create a goal</h1>
 <p class="page-subtitle mb-3">Fields marked <span class="required-mark" aria-hidden="true">*</span><span class="visually-hidden">with an asterisk</span> are required.</p>
 <EditForm Model="goal" FormName="create-goal" OnValidSubmit="CreateGoal">
