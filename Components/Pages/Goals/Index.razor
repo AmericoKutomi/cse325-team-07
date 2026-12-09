@@ -10,68 +10,47 @@
 @inject AppDbContext DbContext
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
-<PageTitle>My Goals – Goal Tracker</PageTitle>
+<PageTitle>My Goals</PageTitle>
 
-<div class="page-header">
-    <div>
-        <h1>My Goals</h1>
-        <p class="page-subtitle">Every goal you're working toward, with its progress.</p>
-    </div>
-    <a href="/goals/create" class="btn btn-primary">Create new goal</a>
-</div>
-
-@if (StatusText is not null)
-{
-    <div class="alert alert-success" role="status">@StatusText</div>
-}
+<h1>My Goals</h1>
+<a href="/goals/create" class="btn btn-success mb-3">
+    <i class="bi bi-plus-circle"></i> Create New Goal
+</a>
 
 @if (goals.Count == 0)
 {
-    <div class="empty-state">
-        <h2>No goals yet</h2>
-        <p>Goals help you organize your tasks. Create your first goal to get started.</p>
-        <a href="/goals/create" class="btn btn-primary">Create your first goal</a>
-    </div>
+    <p>You don't have any goals yet.</p>
 }
 else
 {
-    <table class="table responsive-table">
-        <caption class="visually-hidden">Your goals</caption>
+    <table class="table">
         <thead>
             <tr>
-                <th scope="col">Title</th>
-                <th scope="col">Description</th>
-                <th scope="col">Target date</th>
-                <th scope="col">Progress</th>
-                <th scope="col">Actions</th>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Target Date</th>
+                <th>Actions</th>
             </tr>
         </thead>
         <tbody>
             @foreach (var goal in goals)
             {
                 <tr>
-                    <td data-label="Title" class="cell-title">@goal.Title</td>
-                    <td data-label="Description">@(string.IsNullOrWhiteSpace(goal.Description) ? "—" : goal.Description)</td>
-                    <td data-label="Target date">@(goal.TargetDate?.ToString("MMM d, yyyy") ?? "—")</td>
-                    <td data-label="Progress">
-                        <div class="goal-progress">
-                            <progress class="gt-progress" max="100" value="@goal.Percent"
-                                      aria-label="@($"{goal.Title} progress")">@goal.Percent%</progress>
-                            <span>@goal.Done of @goal.Total tasks (@goal.Percent%)</span>
-                        </div>
-                    </td>
-                    <td data-label="Actions">
-                        <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <a href="/goals/@goal.Id/tasks" class="btn btn-sm btn-primary">
-                                Tasks<span class="visually-hidden"> for goal: @goal.Title</span>
+                    <td>@goal.Title</td>
+                    <td>@goal.Description</td>
+                    <td>@goal.TargetDate?.ToString("yyyy-MM-dd")</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2 flex-nowrap">
+                            <a href="/goals/@goal.Id/tasks" class="btn btn-sm btn-info">
+                                Tasks
                             </a>
 
-                            <a href="/goals/edit/@goal.Id" class="btn btn-sm btn-secondary">
-                                Edit<span class="visually-hidden"> goal: @goal.Title</span>
+                            <a href="/goals/edit/@goal.Id" class="btn btn-sm btn-primary">
+                                Edit
                             </a>
 
-                            <a href="/goals/delete/@goal.Id" class="btn btn-sm btn-outline-danger">
-                                Delete<span class="visually-hidden"> goal: @goal.Title</span>
+                            <a href="/goals/delete/@goal.Id" class="btn btn-sm btn-danger">
+                                Delete
                             </a>
                         </div>
                     </td>
@@ -82,77 +61,25 @@ else
 }
 
 @code {
-    private List<GoalRow> goals = [];
-
-    // Feedback after Edit / Delete redirect here (e.g. /goals?status=updated).
-    [SupplyParameterFromQuery(Name = "status")]
-    private string? Status { get; set; }
-
-    private string? StatusText => Status switch
-    {
-        "updated" => "Goal updated.",
-        "deleted" => "Goal and its tasks deleted.",
-        _ => null
-    };
-
-    private sealed class GoalRow
-    {
-        public int Id { get; init; }
-        public string Title { get; init; } = string.Empty;
-        public string? Description { get; init; }
-        public DateTime? TargetDate { get; init; }
-        public int Total { get; set; }
-        public int Done { get; set; }
-        public int Percent => Total == 0 ? 0 : (int)Math.Round(Done * 100d / Total);
-    }
-
+    private string? userId;
+    private List<Goal> goals = [];
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+
         var user = authState.User;
 
-        var userId = user.Identity?.IsAuthenticated == true
-            ? user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-            : null;
-
-        if (string.IsNullOrEmpty(userId))
+        if (user.Identity?.IsAuthenticated == true)
         {
-            return;
+            userId = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         }
 
-        // Read-only list: no change tracking, only the columns we show.
-        goals = await DbContext.Goals.AsNoTracking()
-            .Where(g => g.UserId == userId)
-            .OrderBy(g => g.TargetDate == null)
-            .ThenBy(g => g.TargetDate)
-            .Select(g => new GoalRow
-            {
-                Id = g.Id,
-                Title = g.Title,
-                Description = g.Description,
-                TargetDate = g.TargetDate
-            })
-            .ToListAsync();
-
-        if (goals.Count == 0)
+        if (!string.IsNullOrEmpty(userId))
         {
-            return;
-        }
-
-        // Progress for all goals in ONE grouped query (no N+1).
-        var progress = await DbContext.Tasks.AsNoTracking()
-            .Where(t => t.Goal != null && t.Goal.UserId == userId)
-            .GroupBy(t => t.GoalId)
-            .Select(g => new { GoalId = g.Key, Total = g.Count(), Done = g.Count(t => t.IsCompleted) })
-            .ToDictionaryAsync(x => x.GoalId);
-
-        foreach (var goal in goals)
-        {
-            if (progress.TryGetValue(goal.Id, out var p))
-            {
-                goal.Total = p.Total;
-                goal.Done = p.Done;
-            }
+            goals = await DbContext.Goals
+                .Where(g => g.UserId == userId)
+                .OrderBy(g => g.TargetDate)
+                .ToListAsync();
         }
     }
 }

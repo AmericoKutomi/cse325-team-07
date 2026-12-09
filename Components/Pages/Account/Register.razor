@@ -4,17 +4,16 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject SignInManager<ApplicationUser> SignInManager
 @inject NavigationManager Navigation
-@layout cse325_team_07.Components.Layout.AuthLayout
 
-<PageTitle>Sign up – Goal Tracker</PageTitle>
+<PageTitle>Register</PageTitle>
 
-<div class="auth-card">
+<div class="container py-4" style="max-width: 32rem;">
     <h1>Create an account</h1>
-    <p class="auth-intro">Sign up to start tracking your goals and tasks. All fields are required.</p>
+    <p>Register to start tracking your goals and tasks.</p>
 
     <EditForm Model="Input" FormName="register" OnValidSubmit="RegisterAsync">
         <DataAnnotationsValidator />
-        <div role="alert"><ValidationSummary /></div>
+        <ValidationSummary />
 
         @if (IdentityErrors.Count > 0)
         {
@@ -30,53 +29,48 @@
 
         <div class="mb-3">
             <label for="register-username" class="form-label">Username</label>
-            <InputText id="register-username" class="form-control" @bind-Value="Input.UserName" autocomplete="username"
-                       aria-required="true" aria-describedby="username-status register-username-error" />
-            <div id="register-username-error"><ValidationMessage For="@(() => Input.UserName)" /></div>
+            <InputText id="register-username" class="form-control" @bind-Value="Input.UserName" autocomplete="username" aria-describedby="username-status" />
+            <ValidationMessage For="@(() => Input.UserName)" />
             <div id="username-status" class="form-text" aria-live="polite"></div>
         </div>
 
         <div class="mb-3">
             <label for="register-email" class="form-label">Email</label>
-            <InputText id="register-email" type="email" class="form-control" @bind-Value="Input.Email" autocomplete="email"
-                       aria-required="true" aria-describedby="register-email-error" />
-            <div id="register-email-error"><ValidationMessage For="@(() => Input.Email)" /></div>
+            <InputText id="register-email" class="form-control" @bind-Value="Input.Email" autocomplete="email" />
+            <ValidationMessage For="@(() => Input.Email)" />
         </div>
 
-        <div class="mb-3 field-half">
+        <div class="mb-3">
             <label for="register-first-name" class="form-label">First name</label>
-            <InputText id="register-first-name" class="form-control" @bind-Value="Input.FirstName" autocomplete="given-name"
-                       aria-required="true" aria-describedby="register-first-name-error" />
-            <div id="register-first-name-error"><ValidationMessage For="@(() => Input.FirstName)" /></div>
+            <InputText id="register-first-name" class="form-control" @bind-Value="Input.FirstName" autocomplete="given-name" />
+            <ValidationMessage For="@(() => Input.FirstName)" />
         </div>
 
-        <div class="mb-3 field-half">
+        <div class="mb-3">
             <label for="register-last-name" class="form-label">Last name</label>
-            <InputText id="register-last-name" class="form-control" @bind-Value="Input.LastName" autocomplete="family-name"
-                       aria-required="true" aria-describedby="register-last-name-error" />
-            <div id="register-last-name-error"><ValidationMessage For="@(() => Input.LastName)" /></div>
+            <InputText id="register-last-name" class="form-control" @bind-Value="Input.LastName" autocomplete="family-name" />
+            <ValidationMessage For="@(() => Input.LastName)" />
         </div>
 
         <div class="mb-3">
             <label for="register-password" class="form-label">Password</label>
-            <InputText id="register-password" type="password" class="form-control" @bind-Value="Input.Password" autocomplete="new-password"
-                       aria-required="true" aria-describedby="register-password-hint register-password-error" />
-            <div id="register-password-hint" class="form-text">At least 8 characters.</div>
-            <div id="register-password-error"><ValidationMessage For="@(() => Input.Password)" /></div>
+            <InputText id="register-password" type="password" class="form-control" @bind-Value="Input.Password" autocomplete="new-password" />
+            <ValidationMessage For="@(() => Input.Password)" />
         </div>
 
         <div class="mb-3">
             <label for="register-confirm-password" class="form-label">Confirm password</label>
-            <InputText id="register-confirm-password" type="password" class="form-control" @bind-Value="Input.ConfirmPassword" autocomplete="new-password"
-                       aria-required="true" aria-describedby="register-confirm-password-error" />
-            <div id="register-confirm-password-error"><ValidationMessage For="@(() => Input.ConfirmPassword)" /></div>
+            <InputText id="register-confirm-password" type="password" class="form-control" @bind-Value="Input.ConfirmPassword" autocomplete="new-password" />
+            <ValidationMessage For="@(() => Input.ConfirmPassword)" />
         </div>
 
-        <button type="submit" class="btn btn-primary">Create account</button>
+        <button type="submit" class="btn btn-primary">Register</button>
     </EditForm>
 
-    <p class="auth-switch">Already have an account? <a href="/account/login">Log in</a></p>
+    <p class="mt-3">Already have an account? <a href="/account/login">Log in</a>.</p>
 </div>
+
+<script src="js/register.js"></script>
 
 @code {
     // The property bound to the posted form must be named the same as the
@@ -84,18 +78,7 @@
     [SupplyParameterFromForm(FormName = "register")]
     private RegisterViewModel Input { get; set; } = default!;
 
-    // Optional page to return to after signing up (passed on from Log in).
-    [SupplyParameterFromQuery(Name = "returnUrl")]
-    private string? ReturnUrl { get; set; }
-
     protected override void OnInitialized() => Input ??= new();
-
-    private static bool IsLocalUrl(string? url) =>
-        !string.IsNullOrEmpty(url) &&
-        url.StartsWith('/') &&
-        !url.StartsWith("//") &&
-        !url.StartsWith("/\\") &&
-        Uri.IsWellFormedUriString(url, UriKind.Relative);
     private List<string> IdentityErrors { get; set; } = [];
 
     private async Task RegisterAsync()
@@ -116,6 +99,6 @@
         }
 
         await SignInManager.SignInAsync(user, isPersistent: false);
-        Navigation.NavigateTo(IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/", forceLoad: true);
+        Navigation.NavigateTo("/", forceLoad: true);
     }
 }

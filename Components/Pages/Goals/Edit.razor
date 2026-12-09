@@ -11,48 +11,36 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
 
-<PageTitle>Edit goal – Goal Tracker</PageTitle>
+<PageTitle>Edit Goal</PageTitle>
 
-<Breadcrumbs Items="@([new("Dashboard", "/"), new("My Goals", "/goals"), .. GoalCrumbs, new("Edit", null)])" />
-
-<h1>Edit goal</h1>
-@if (notFound)
+<h1>Edit Goal</h1>
+<p>Goal ID: @id</p>
+@if (goal is null)
 {
-    <div class="alert alert-warning" role="alert">
-        This goal doesn't exist or doesn't belong to your account. It may have been deleted.
-    </div>
-    <a href="/goals" class="btn btn-primary">Go to My Goals</a>
-}
-else if (goal is null)
-{
-    <p>Loading goal…</p>
+    <p>Loading goal...</p>
 }
 else
 {
     <EditForm Model="goal" FormName="edit-goal" OnValidSubmit="UpdateGoal">
         <DataAnnotationsValidator />
-        <div role="alert"><ValidationSummary /></div>
+        <ValidationSummary />
 
         <div class="mb-3">
-            <label for="goal-title" class="form-label">Title <span class="required-mark" aria-hidden="true">*</span></label>
-            <InputText id="goal-title" class="form-control" @bind-Value="goal.Title" maxlength="100"
-                       aria-required="true" aria-describedby="goal-title-error" autocomplete="off" />
-            <div id="goal-title-error"><ValidationMessage For="@(() => goal.Title)" /></div>
+            <label class="form-label">Title</label>
+            <InputText class="form-control" @bind-Value="goal.Title" />
+            <ValidationMessage For="@(() => goal.Title)" />
         </div>
 
         <div class="mb-3">
-            <label for="goal-description" class="form-label">Description</label>
-            <InputTextArea id="goal-description" class="form-control" rows="3" @bind-Value="goal.Description" maxlength="500"
-                           aria-describedby="goal-description-hint goal-description-error" />
-            <div id="goal-description-hint" class="form-text">Optional. Up to 500 characters.</div>
-            <div id="goal-description-error"><ValidationMessage For="@(() => goal.Description)" /></div>
+            <label class="form-label">Description</label>
+            <InputTextArea class="form-control" @bind-Value="goal.Description" />
+            <ValidationMessage For="@(() => goal.Description)" />
         </div>
 
         <div class="mb-3">
-            <label for="goal-target-date" class="form-label">Target date</label>
-            <InputDate id="goal-target-date" class="form-control" @bind-Value="goal.TargetDate"
-                       aria-describedby="goal-target-date-error" />
-            <div id="goal-target-date-error"><ValidationMessage For="@(() => goal.TargetDate)" /></div>
+            <label class="form-label">Target Date</label>
+            <InputDate class="form-control" @bind-Value="goal.TargetDate" />
+            <ValidationMessage For="@(() => goal.TargetDate)" />
         </div>
 
         <button type="submit" class="btn btn-primary">Save Changes</button>
@@ -67,12 +55,6 @@ else
     [SupplyParameterFromForm(FormName = "edit-goal")]
     private Goal? goal { get; set; }
     private string? userId;
-    private bool notFound;
-
-    // Breadcrumb link back to the goal's tasks (left out if the goal isn't found).
-    private IEnumerable<BreadcrumbItem> GoalCrumbs => goal is null || notFound
-        ? []
-        : [new(string.IsNullOrWhiteSpace(goal.Title) ? "Goal" : goal.Title, $"/goals/{id}/tasks")];
 
     protected override async Task OnInitializedAsync()
     {
@@ -93,7 +75,10 @@ else
             goal = await DbContext.Goals
                 .FirstOrDefaultAsync(g => g.Id == id && g.UserId == userId);
 
-            notFound = goal is null;
+            if (goal is null)
+            {
+                Navigation.NavigateTo("/goals");
+            }
         }
     }
     private async Task UpdateGoal()
@@ -108,7 +93,7 @@ else
 
         if (existingGoal is null)
         {
-            notFound = true;
+            Navigation.NavigateTo("/goals");
             return;
         }
 
@@ -118,6 +103,6 @@ else
 
         await DbContext.SaveChangesAsync();
 
-        Navigation.NavigateTo("/goals?status=updated");
+        Navigation.NavigateTo("/goals");
     }
 }

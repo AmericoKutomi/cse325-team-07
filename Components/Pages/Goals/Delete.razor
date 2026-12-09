@@ -11,42 +11,26 @@
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
 
-<PageTitle>Delete goal – Goal Tracker</PageTitle>
+<PageTitle>Delete Goal</PageTitle>
 
-<Breadcrumbs Items="@([new("Dashboard", "/"), new("My Goals", "/goals"), .. GoalCrumbs, new("Delete", null)])" />
+<h1>Delete Goal</h1>
 
-<h1>Delete goal</h1>
-
-@if (notFound)
+@if (goal is null)
 {
-    <div class="alert alert-warning" role="alert">
-        This goal doesn't exist or doesn't belong to your account. It may already have been deleted.
-    </div>
-    <a href="/goals" class="btn btn-primary">Go to My Goals</a>
-}
-else if (goal is null)
-{
-    <p>Loading goal…</p>
+    <p>Loading goal...</p>
 }
 else
 {
-    <div class="alert alert-warning" role="alert">
-        Are you sure you want to delete this goal? <strong>All of its tasks will be deleted too.</strong> This can't be undone.
-    </div>
+    <h3>Are you sure you want to delete this goal?</h3>
 
-    <dl class="detail-list">
-        <dt>Title</dt>
-        <dd>@goal.Title</dd>
-        <dt>Description</dt>
-        <dd>@(string.IsNullOrWhiteSpace(goal.Description) ? "No description" : goal.Description)</dd>
-        <dt>Target date</dt>
-        <dd>@(goal.TargetDate?.ToString("MMM d, yyyy") ?? "No target date")</dd>
-    </dl>
+    <p><strong>Title:</strong> @goal.Title</p>
+    <p><strong>Description:</strong> @goal.Description</p>
+    <p><strong>Target Date:</strong> @goal.TargetDate?.ToString("yyyy-MM-dd")</p>
 
     <div class="d-flex align-items-center gap-2">
         <EditForm Model="goal" FormName="delete-goal" OnValidSubmit="DeleteGoal">
             <button type="submit" class="btn btn-danger">
-                Yes, delete goal<span class="visually-hidden">: @goal.Title</span>
+                Confirm Delete
             </button>
         </EditForm>
 
@@ -62,12 +46,6 @@ else
 
     private Goal? goal;
     private string? userId;
-    private bool notFound;
-
-    // Breadcrumb link back to the goal's tasks (left out if the goal isn't found).
-    private IEnumerable<BreadcrumbItem> GoalCrumbs => goal is null || notFound
-        ? []
-        : [new(string.IsNullOrWhiteSpace(goal.Title) ? "Goal" : goal.Title, $"/goals/{id}/tasks")];
 
     protected override async Task OnInitializedAsync()
     {
@@ -84,10 +62,12 @@ else
         }
 
         goal = await DbContext.Goals
-            .AsNoTracking()
             .FirstOrDefaultAsync(g => g.Id == id && g.UserId == userId);
 
-        notFound = goal is null;
+        if (goal is null)
+        {
+            Navigation.NavigateTo("/goals");
+        }
     }
 
     private async Task DeleteGoal()
@@ -102,13 +82,13 @@ else
 
         if (existingGoal is null)
         {
-            notFound = true;
+            Navigation.NavigateTo("/goals");
             return;
         }
 
         DbContext.Goals.Remove(existingGoal);
         await DbContext.SaveChangesAsync();
 
-        Navigation.NavigateTo("/goals?status=deleted");
+        Navigation.NavigateTo("/goals");
     }
 }

@@ -1,23 +1,25 @@
-@page "/"
-@attribute [Authorize]
-
-@using Microsoft.AspNetCore.Authorization
+﻿@using Microsoft.AspNetCore.Authorization
 @using cse325_team_07.Data
 @using cse325_team_07.Models
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
+@attribute [Authorize]
+@page "/"
 
 @inject AppDbContext DbContext
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
-<PageTitle>Dashboard – Goal Tracker</PageTitle>
+<PageTitle>Dashboard</PageTitle>
 
-<div class="page-header">
+<div class="section-head">
     <div>
         <h1>Your Dashboard</h1>
-        <p class="page-subtitle">A clear view of your goals and the next steps toward them.</p>
+        <p class="text-muted mb-0">A clear view of your goals and the next steps toward them.</p>
     </div>
-    <a class="btn btn-primary" href="/goals/create">New goal</a>
+    <div class="tabs">
+        <a class="tab active" href="/goals">My Goals</a>
+        <a class="tab" href="/goals/create">New Goal</a>
+    </div>
 </div>
 
 <section class="dashboard-summary" aria-label="Task summary">
@@ -27,25 +29,22 @@
     </div>
     <div class="summary-card">
         <span class="summary-label">Pending</span>
-        <strong>@pendingCount</strong>
+        <strong>@pendingTasks.Count</strong>
     </div>
     <div class="summary-card">
         <span class="summary-label">Completed</span>
-        <strong>@completedCount</strong>
+        <strong>@completedTasks.Count</strong>
     </div>
     <div class="summary-card">
         <span class="summary-label">Overdue</span>
-        <strong>@overdueCount</strong>
+        <strong>@overdueTasks.Count</strong>
     </div>
 </section>
 
 <section aria-labelledby="goals-heading">
     <div class="section-head">
         <h2 id="goals-heading">Your Goals</h2>
-        @if (goals.Count > 0)
-        {
-            <a href="/goals" class="btn btn-link">View all goals</a>
-        }
+        <a href="/goals" class="btn btn-link">View all goals</a>
     </div>
 
     @if (goals.Count == 0)
@@ -59,29 +58,26 @@
     else
     {
         <div class="groups">
-            @for (var index = 0; index < goals.Count && index < MaxGoalCards; index++)
+            @for (var index = 0; index < goals.Count; index++)
             {
                 var goal = goals[index];
-                var percent = goal.Percent;
+                var goalTasks = tasks.Where(task => task.GoalId == goal.Id).ToList();
+                var completedCount = goalTasks.Count(task => task.IsCompleted);
 
-                @* The whole card is one link; it contains no other links or buttons. *@
                 <a class="group @GetGoalColorClass(index)" href="@($"/goals/{goal.Id}/tasks")">
-                    <span class="group-progress">@goal.Done / @goal.Total tasks complete</span>
+                    <span class="group-progress">@completedCount / @goalTasks.Count tasks complete</span>
                     <h3>@goal.Title</h3>
                     <p>@(string.IsNullOrWhiteSpace(goal.Description) ? "Keep moving forward, one task at a time." : goal.Description)</p>
                     @if (goal.TargetDate.HasValue)
                     {
                         <small class="group-date">Target: @goal.TargetDate.Value.ToString("MMM d, yyyy")</small>
                     }
-                    <progress class="group-progressbar" max="100" value="@percent"
-                              aria-label="@($"{goal.Title} progress")">@percent%</progress>
+                    <div class="progress-bar-track" aria-label="@($"{GetProgress(goal, tasks)}% complete")">
+                        <span class="progress-bar-fill" style="@($"--w:{GetProgress(goal, tasks)}%")"></span>
+                    </div>
                 </a>
             }
         </div>
-        @if (goals.Count > MaxGoalCards)
-        {
-            <p class="mt-3">Showing @MaxGoalCards of @goals.Count goals. <a href="/goals">See all your goals</a></p>
-        }
     }
 </section>
 
@@ -97,8 +93,8 @@
     <div class="board">
         <div class="col-card">
             <div class="col-head">
-                <h3>Pending</h3>
-                <span class="pill-n">@pendingCount</span>
+                <span>Pending</span>
+                <span class="pill-n">@pendingTasks.Count</span>
             </div>
             @if (pendingTasks.Count == 0)
             {
@@ -106,25 +102,22 @@
             }
             else
             {
-                <ul class="item-list">
-                    @foreach (var task in pendingTasks)
-                    {
-                        <li class="item">
-                            <span class="chip @GetPriorityClass(task.Priority)" aria-hidden="true">@task.Priority.ToString()[0]</span>
-                            <span class="visually-hidden">@task.Priority priority:</span>
-                            <a class="item-title" href="@($"/goals/{task.GoalId}/tasks")" title="@task.Title">@task.Title</a>
-                            <small>@task.GoalTitle</small>
-                        </li>
-                    }
-                </ul>
+                @foreach (var task in pendingTasks)
+                {
+                    <div class="item">
+                        <span class="chip @GetPriorityClass(task.Priority)">@task.Priority.ToString()[0]</span>
+                        <em title="@task.Title">@task.Title</em>
+                        <small>@task.Goal?.Title</small>
+                    </div>
+                }
             }
-            <div class="col-foot">@FootText(pendingTasks.Count, pendingCount, "Tasks to work on")</div>
+            <div class="col-foot">Tasks to work on</div>
         </div>
 
         <div class="col-card">
             <div class="col-head">
-                <h3>Completed</h3>
-                <span class="pill-n">@completedCount</span>
+                <span>Completed</span>
+                <span class="pill-n">@completedTasks.Count</span>
             </div>
             @if (completedTasks.Count == 0)
             {
@@ -132,25 +125,22 @@
             }
             else
             {
-                <ul class="item-list">
-                    @foreach (var task in completedTasks)
-                    {
-                        <li class="item">
-                            <span class="check" aria-hidden="true">&#10003;</span>
-                            <span class="visually-hidden">Completed:</span>
-                            <a class="item-title" href="@($"/goals/{task.GoalId}/tasks")" title="@task.Title">@task.Title</a>
-                            <small>@task.GoalTitle</small>
-                        </li>
-                    }
-                </ul>
+                @foreach (var task in completedTasks)
+                {
+                    <div class="item">
+                        <span class="check" aria-label="Completed">&#10003;</span>
+                        <em title="@task.Title">@task.Title</em>
+                        <small>@task.Goal?.Title</small>
+                    </div>
+                }
             }
-            <div class="col-foot">@FootText(completedTasks.Count, completedCount, "Progress you’ve made")</div>
+            <div class="col-foot">Progress you’ve made</div>
         </div>
 
         <div class="col-card">
             <div class="col-head">
-                <h3>Overdue</h3>
-                <span class="pill-n">@overdueCount</span>
+                <span>Overdue</span>
+                <span class="pill-n">@overdueTasks.Count</span>
             </div>
             @if (overdueTasks.Count == 0)
             {
@@ -158,54 +148,26 @@
             }
             else
             {
-                <ul class="item-list">
-                    @foreach (var task in overdueTasks)
-                    {
-                        <li class="item">
-                            <span class="chip high" aria-hidden="true">!</span>
-                            <span class="visually-hidden">Overdue:</span>
-                            <a class="item-title" href="@($"/goals/{task.GoalId}/tasks")" title="@task.Title">@task.Title</a>
-                            <small>Due @task.DueDate?.ToString("MMM d, yyyy")</small>
-                        </li>
-                    }
-                </ul>
+                @foreach (var task in overdueTasks)
+                {
+                    <div class="item">
+                        <span class="chip high">!</span>
+                        <em title="@task.Title">@task.Title</em>
+                        <small>@task.DueDate?.ToString("MMM d")</small>
+                    </div>
+                }
             }
-            <div class="col-foot">@FootText(overdueTasks.Count, overdueCount, "Tasks past their due date")</div>
+            <div class="col-foot">Tasks past their due date</div>
         </div>
     </div>
 </section>
 
 @code {
-    private const int MaxGoalCards = 6;
-    private const int MaxTasksPerColumn = 5;
-
-    private List<GoalCard> goals = [];
-    private List<TaskLine> pendingTasks = [];
-    private List<TaskLine> completedTasks = [];
-    private List<TaskLine> overdueTasks = [];
-    private int pendingCount;
-    private int completedCount;
-    private int overdueCount;
-
-    private sealed class GoalCard
-    {
-        public int Id { get; init; }
-        public string Title { get; init; } = string.Empty;
-        public string? Description { get; init; }
-        public DateTime? TargetDate { get; init; }
-        public int Total { get; set; }
-        public int Done { get; set; }
-        public int Percent => Total == 0 ? 0 : (int)Math.Round(Done * 100d / Total);
-    }
-
-    private sealed class TaskLine
-    {
-        public string Title { get; init; } = string.Empty;
-        public TaskPriority Priority { get; init; }
-        public DateTime? DueDate { get; init; }
-        public int GoalId { get; init; }
-        public string GoalTitle { get; init; } = string.Empty;
-    }
+    private List<Goal> goals = [];
+    private List<TaskItem> tasks = [];
+    private List<TaskItem> completedTasks = [];
+    private List<TaskItem> overdueTasks = [];
+    private List<TaskItem> pendingTasks = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -218,85 +180,38 @@
             return;
         }
 
-        var today = DateTime.Today;
-
-        // Only this user's tasks (through the goal's owner). Read-only, so no tracking.
-        var myTasks = DbContext.Tasks.AsNoTracking()
-            .Where(t => t.Goal != null && t.Goal.UserId == userId);
-
-        // 1) Goals: only the columns the cards show.
-        goals = await DbContext.Goals.AsNoTracking()
-            .Where(g => g.UserId == userId)
-            .OrderBy(g => g.TargetDate == null)
-            .ThenBy(g => g.TargetDate)
-            .Select(g => new GoalCard
-            {
-                Id = g.Id,
-                Title = g.Title,
-                Description = g.Description,
-                TargetDate = g.TargetDate
-            })
+        goals = await DbContext.Goals
+            .Where(goal => goal.UserId == userId)
+            .OrderBy(goal => goal.TargetDate)
             .ToListAsync();
 
-        // 2) Progress for every goal in ONE grouped query (no query per goal).
-        var progress = await myTasks
-            .GroupBy(t => t.GoalId)
-            .Select(g => new { GoalId = g.Key, Total = g.Count(), Done = g.Count(t => t.IsCompleted) })
-            .ToDictionaryAsync(x => x.GoalId);
-
-        foreach (var goal in goals)
-        {
-            if (progress.TryGetValue(goal.Id, out var p))
-            {
-                goal.Total = p.Total;
-                goal.Done = p.Done;
-            }
-        }
-
-        completedCount = progress.Values.Sum(p => p.Done);
-
-        // 3) Pending vs overdue counts are computed by SQL Server.
-        overdueCount = await myTasks.CountAsync(t => !t.IsCompleted && t.DueDate < today);
-        pendingCount = progress.Values.Sum(p => p.Total) - completedCount - overdueCount;
-
-        // 4) Only the first few tasks of each column, most important first.
-        //    TaskPriority is Low=0, Medium=1, High=2, so sort descending.
-        pendingTasks = await myTasks
-            .Where(t => !t.IsCompleted && (t.DueDate == null || t.DueDate >= today))
-            .OrderByDescending(t => t.Priority)
-            .ThenBy(t => t.DueDate == null)
-            .ThenBy(t => t.DueDate)
-            .Take(MaxTasksPerColumn)
-            .Select(ToLine)
+        tasks = await DbContext.Tasks
+            .Include(task => task.Goal)
+            .Where(task => task.Goal != null && task.Goal.UserId == userId)
+            .OrderBy(task => task.DueDate)
             .ToListAsync();
 
-        completedTasks = await myTasks
-            .Where(t => t.IsCompleted)
-            .OrderByDescending(t => t.Id)
-            .Take(MaxTasksPerColumn)
-            .Select(ToLine)
-            .ToListAsync();
+        completedTasks = tasks
+            .Where(task => task.IsCompleted)
+            .ToList();
 
-        overdueTasks = await myTasks
-            .Where(t => !t.IsCompleted && t.DueDate < today)
-            .OrderBy(t => t.DueDate)
-            .ThenByDescending(t => t.Priority)
-            .Take(MaxTasksPerColumn)
-            .Select(ToLine)
-            .ToListAsync();
+        overdueTasks = tasks
+            .Where(task => !task.IsCompleted && task.DueDate.HasValue && task.DueDate.Value.Date < DateTime.Today)
+            .ToList();
+
+        pendingTasks = tasks
+            .Where(task => !task.IsCompleted && !overdueTasks.Contains(task))
+            .ToList();
     }
 
-    private static readonly System.Linq.Expressions.Expression<Func<TaskItem, TaskLine>> ToLine = t => new TaskLine
+    private static int GetProgress(Goal goal, List<TaskItem> goalTasks)
     {
-        Title = t.Title,
-        Priority = t.Priority,
-        DueDate = t.DueDate,
-        GoalId = t.GoalId,
-        GoalTitle = t.Goal!.Title
-    };
+        var tasksForGoal = goalTasks.Where(task => task.GoalId == goal.Id).ToList();
 
-    private static string FootText(int shown, int total, string text) =>
-        total > shown ? $"Showing {shown} of {total}" : text;
+        return tasksForGoal.Count == 0
+            ? 0
+            : (int)Math.Round(tasksForGoal.Count(task => task.IsCompleted) * 100d / tasksForGoal.Count);
+    }
 
     private static string GetGoalColorClass(int index) =>
         (index % 4) switch
