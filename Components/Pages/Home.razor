@@ -1,4 +1,4 @@
-﻿@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Authorization
 @using cse325_team_07.Data
 @using cse325_team_07.Models
 @using Microsoft.AspNetCore.Components.Authorization
@@ -188,7 +188,10 @@
         tasks = await DbContext.Tasks
             .Include(task => task.Goal)
             .Where(task => task.Goal != null && task.Goal.UserId == userId)
-            .OrderBy(task => task.DueDate)
+            // TaskPriority is Low=0, Medium=1, High=2, so sort descending
+            // to show the most important tasks first.
+            .OrderByDescending(task => task.Priority)
+            .ThenBy(task => task.DueDate)
             .ToListAsync();
 
         completedTasks = tasks

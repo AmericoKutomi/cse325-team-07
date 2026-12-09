@@ -1,4 +1,4 @@
-@page "/goals/{goalId:int}/tasks"
+@page "/goals/{GoalId:int}/tasks"
 @attribute [Authorize]
 @rendermode InteractiveServer
 
@@ -11,55 +11,104 @@
 @inject IDbContextFactory<AppDbContext> DbFactory
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
-<PageTitle>Tasks</PageTitle>
+<PageTitle>@(CurrentGoal is null ? "Tasks" : $"{CurrentGoal.Title} tasks") – Goal Tracker</PageTitle>
 
-<a href="/goals" class="btn btn-secondary mb-3">Back to Goals</a>
-
-@if (isLoading)
+@if (GoalMissing)
 {
-    <p aria-busy="true">Loading tasks…</p>
-}
-else if (goal is null)
-{
+    <Breadcrumbs Items="@([new("Dashboard", "/"), new("My Goals", "/goals"), new("Tasks", null)])" />
     <h1>Goal not found</h1>
     <div class="alert alert-warning" role="alert">
         This goal doesn't exist or doesn't belong to your account. It may have been deleted.
     </div>
     <a href="/goals" class="btn btn-primary">Go to My Goals</a>
 }
+else if (CurrentGoal is null || TaskList is null)
+{
+    <h1>Tasks</h1>
+    <p role="status" aria-busy="true">Loading tasks…</p>
+}
 else
 {
-    <h1>Tasks for @goal.Title</h1>
+    <Breadcrumbs Items="@([new("Dashboard", "/"), new("My Goals", "/goals"), new(CurrentGoal.Title, null), new("Tasks", null)])" />
+
+    <div class="page-header">
+        <div>
+            <p class="page-eyebrow">Goal</p>
+            <h1>@CurrentGoal.Title</h1>
+            @if (!string.IsNullOrWhiteSpace(CurrentGoal.Description))
+            {
+                <p class="page-subtitle">@CurrentGoal.Description</p>
+            }
+            @if (CurrentGoal.TargetDate.HasValue)
+            {
+                <p class="page-meta">Target date: @CurrentGoal.TargetDate.Value.ToString("MMM d, yyyy")</p>
+            }
+        </div>
+        <a href="@($"/goals/edit/{CurrentGoal.Id}")" class="btn btn-secondary">Edit goal</a>
+    </div>
+
+    <section class="card progress-card" aria-labelledby="progress-heading">
+        <div class="card-body">
+            <div class="progress-head">
+                <h2 id="progress-heading" class="card-title">Goal progress</h2>
+                <p class="progress-summary">
+                    <strong>@CompletedCount of @TotalCount</strong> tasks complete (@Percent%)
+                </p>
+            </div>
+            @* <progress> has the implicit role "progressbar"; browsers expose
+               value/max as aria-valuenow / aria-valuemin / aria-valuemax. *@
+            <progress class="gt-progress" max="100" value="@Percent" aria-labelledby="progress-heading">@Percent%</progress>
+            @if (TotalCount == 0)
+            {
+                <p class="progress-hint">No tasks yet. Add your first task below to start tracking progress.</p>
+            }
+            else if (OverdueCount > 0)
+            {
+                <p class="progress-hint progress-hint-warning">
+                    @OverdueCount @(OverdueCount == 1 ? "task is" : "tasks are") overdue.
+                </p>
+            }
+            else if (CompletedCount == TotalCount)
+            {
+                <p class="progress-hint">Every task is done. Great work!</p>
+            }
+        </div>
+    </section>
+
+    @* Always in the DOM so screen readers announce changes to its text. *@
+    <div class="status-msg @(string.IsNullOrEmpty(statusMessage) ? "is-empty" : "")" role="status">@statusMessage</div>
 
     @if (!string.IsNullOrEmpty(errorMessage))
     {
-        <div class="alert alert-danger">@errorMessage</div>
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
     }
 
-    <div class="card mb-4">
-        <div class="card-header">Create Task</div>
+    <section class="card mb-4" aria-labelledby="create-heading">
         <div class="card-body">
+            <h2 id="create-heading" class="card-title">Add a task</h2>
             <EditForm Model="newTask" OnValidSubmit="CreateTask">
                 <DataAnnotationsValidator />
-                <ValidationSummary />
+                <div role="alert"><ValidationSummary /></div>
 
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Title</label>
-                        <InputText class="form-control" @bind-Value="newTask.Title" />
-                        <ValidationMessage For="@(() => newTask.Title)" />
+                        <label for="task-title" class="form-label">Title <span class="required-mark" aria-hidden="true">*</span></label>
+                        <InputText id="task-title" class="form-control" @bind-Value="newTask.Title"
+                                   aria-required="true" aria-describedby="task-title-error" autocomplete="off" />
+                        <div id="task-title-error"><ValidationMessage For="@(() => newTask.Title)" /></div>
                     </div>
 
-                    <div class="col-md-3">
-                        <label class="form-label">Due Date</label>
-                        <InputDate class="form-control" @bind-Value="newTask.DueDate" />
+                    <div class="col-6 col-md-3">
+                        <label for="task-due" class="form-label">Due date</label>
+                        <InputDate id="task-due" class="form-control" @bind-Value="newTask.DueDate" />
                     </div>
 
-                    <div class="col-md-3">
-                        <label class="form-label">Priority</label>
-                        <InputSelect class="form-select" @bind-Value="newTask.Priority">
-                            @foreach (var priority in Enum.GetValues<TaskPriority>())
+                    <div class="col-6 col-md-3">
+                        <label for="task-priority" class="form-label">Priority</label>
+                        <InputSelect id="task-priority" class="form-select" @bind-Value="newTask.Priority">
+                            @foreach (var priority in PrioritiesHighFirst)
                             {
                                 <option value="@priority">@priority</option>
                             }
@@ -67,142 +116,345 @@ else
                     </div>
 
                     <div class="col-12">
-                        <label class="form-label">Description</label>
-                        <InputTextArea class="form-control" @bind-Value="newTask.Description" />
-                        <ValidationMessage For="@(() => newTask.Description)" />
+                        <label for="task-description" class="form-label">Description</label>
+                        <InputTextArea id="task-description" class="form-control" rows="2" @bind-Value="newTask.Description"
+                                       aria-describedby="task-description-error" />
+                        <div id="task-description-error"><ValidationMessage For="@(() => newTask.Description)" /></div>
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-success mt-3">Create Task</button>
+                <button type="submit" class="btn btn-primary mt-3" disabled="@busy">Add task</button>
             </EditForm>
         </div>
-    </div>
+    </section>
 
-    @if (tasks.Count == 0)
-    {
-        <div class="empty-state">
-            <h2>No tasks yet</h2>
-            <p>Break this goal into small steps. Use the <strong>Create Task</strong> form above to add your first task.</p>
+    <section aria-labelledby="list-heading">
+        <div class="list-head">
+            <h2 id="list-heading" tabindex="-1">Tasks</h2>
+
+            @if (TotalCount > 0)
+            {
+                <div class="task-toolbar">
+                    <div class="filter-tabs" role="group" aria-label="Filter tasks">
+                        @foreach (var option in Enum.GetValues<TaskFilter>())
+                        {
+                            var current = option;
+                            <button type="button"
+                                    class="filter-tab @(filter == current ? "active" : "")"
+                                    aria-pressed="@(filter == current ? "true" : "false")"
+                                    @onclick="() => SetFilter(current)">
+                                @FilterLabel(current) <span class="filter-count">@CountFor(current)</span>
+                            </button>
+                        }
+                    </div>
+
+                    <div class="sort-control">
+                        <label for="task-sort">Sort by</label>
+                        <select id="task-sort" class="form-select" @bind="sort" @bind:after="OnSortChanged">
+                            <option value="@TaskSort.Priority">Priority (high first)</option>
+                            <option value="@TaskSort.DueDate">Due date (soonest first)</option>
+                        </select>
+                    </div>
+                </div>
+            }
         </div>
-    }
-    else
-    {
-        <table class="table align-middle">
-            <thead>
-                <tr>
-                    <th>Title</th>
-                    <th>Description</th>
-                    <th>Due Date</th>
-                    <th>Priority</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var task in tasks)
-                {
-                    if (editingTaskId == task.Id)
-                    {
+
+        @if (TotalCount == 0)
+        {
+            <div class="empty-state">
+                <h3>No tasks yet</h3>
+                <p>Break this goal into small steps. Use the <strong>Add a task</strong> form above to create your first one.</p>
+            </div>
+        }
+        else if (VisibleTasks.Count == 0)
+        {
+            <div class="empty-state">
+                <h3>No @FilterLabel(filter).ToLowerInvariant() tasks</h3>
+                <p>@EmptyFilterMessage()</p>
+                <button type="button" class="btn btn-secondary" @onclick="() => SetFilter(TaskFilter.All)">Show all tasks</button>
+            </div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table task-table align-middle">
+                    <caption class="visually-hidden">
+                        Tasks for @CurrentGoal.Title. Showing @FilterLabel(filter).ToLowerInvariant() tasks, sorted by @(sort == TaskSort.Priority ? "priority" : "due date").
+                    </caption>
+                    <thead>
                         <tr>
-                            <td colspan="6">
-                                <EditForm Model="editTask" OnValidSubmit="UpdateTask">
-                                    <DataAnnotationsValidator />
-                                    <ValidationSummary />
-                                    <div class="row g-3">
-                                        <div class="col-md-5">
-                                            <label class="form-label">Title</label>
-                                            <InputText class="form-control" @bind-Value="editTask.Title" />
-                                            <ValidationMessage For="@(() => editTask.Title)" />
-                                        </div>
-                                        <div class="col-md-3">
-                                            <label class="form-label">Due Date</label>
-                                            <InputDate class="form-control" @bind-Value="editTask.DueDate" />
-                                        </div>
-                                        <div class="col-md-2">
-                                            <label class="form-label">Priority</label>
-                                            <InputSelect class="form-select" @bind-Value="editTask.Priority">
-                                                @foreach (var priority in Enum.GetValues<TaskPriority>())
-                                                {
-                                                    <option value="@priority">@priority</option>
-                                                }
-                                            </InputSelect>
-                                        </div>
-                                        <div class="col-md-2 d-flex align-items-end pb-2">
-                                            <div class="form-check">
-                                                <InputCheckbox class="form-check-input" @bind-Value="editTask.IsCompleted" />
-                                                <label class="form-check-label">Completed</label>
+                            <th scope="col" class="col-done">Done</th>
+                            <th scope="col">Task</th>
+                            <th scope="col">Due date</th>
+                            <th scope="col">Priority</th>
+                            <th scope="col" class="col-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var task in VisibleTasks)
+                        {
+                            var overdue = IsOverdue(task);
+                            if (editingTaskId == task.Id)
+                            {
+                                <tr @key="task.Id" class="task-edit-row">
+                                    <td colspan="5">
+                                        <EditForm Model="editTask" OnValidSubmit="UpdateTask">
+                                            <DataAnnotationsValidator />
+                                            <div role="alert"><ValidationSummary /></div>
+                                            <fieldset>
+                                                <legend class="edit-legend">Edit task</legend>
+                                                <div class="row g-3">
+                                                    <div class="col-md-5">
+                                                        <label for="edit-task-title" class="form-label">Title <span class="required-mark" aria-hidden="true">*</span></label>
+                                                        <InputText id="edit-task-title" class="form-control" @bind-Value="editTask.Title"
+                                                                   aria-required="true" aria-describedby="edit-task-title-error" autocomplete="off" />
+                                                        <div id="edit-task-title-error"><ValidationMessage For="@(() => editTask.Title)" /></div>
+                                                    </div>
+                                                    <div class="col-6 col-md-3">
+                                                        <label for="edit-task-due" class="form-label">Due date</label>
+                                                        <InputDate id="edit-task-due" class="form-control" @bind-Value="editTask.DueDate" />
+                                                    </div>
+                                                    <div class="col-6 col-md-2">
+                                                        <label for="edit-task-priority" class="form-label">Priority</label>
+                                                        <InputSelect id="edit-task-priority" class="form-select" @bind-Value="editTask.Priority">
+                                                            @foreach (var priority in PrioritiesHighFirst)
+                                                            {
+                                                                <option value="@priority">@priority</option>
+                                                            }
+                                                        </InputSelect>
+                                                    </div>
+                                                    <div class="col-md-2 d-flex align-items-end">
+                                                        <div class="form-check mb-2">
+                                                            <InputCheckbox id="edit-task-completed" class="form-check-input" @bind-Value="editTask.IsCompleted" />
+                                                            <label for="edit-task-completed" class="form-check-label">Completed</label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <label for="edit-task-description" class="form-label">Description</label>
+                                                        <InputTextArea id="edit-task-description" class="form-control" rows="2" @bind-Value="editTask.Description"
+                                                                       aria-describedby="edit-task-description-error" />
+                                                        <div id="edit-task-description-error"><ValidationMessage For="@(() => editTask.Description)" /></div>
+                                                    </div>
+                                                </div>
+                                            </fieldset>
+                                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                                <button type="submit" class="btn btn-primary btn-sm" disabled="@busy">Save changes</button>
+                                                <button type="button" class="btn btn-secondary btn-sm" @onclick="CancelEdit">Cancel</button>
                                             </div>
+                                        </EditForm>
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                <tr @key="task.Id" class="task-row @(task.IsCompleted ? "is-done" : "") @(overdue ? "is-overdue" : "")">
+                                    <td class="col-done">
+                                        <input type="checkbox" class="form-check-input task-check" id="@($"task-done-{task.Id}")"
+                                               checked="@task.IsCompleted" disabled="@busy"
+                                               @onchange="() => ToggleComplete(task.Id)" />
+                                    </td>
+                                    <td class="task-main">
+                                        <label for="@($"task-done-{task.Id}")" class="task-title">
+                                            <span class="visually-hidden">Mark complete: </span>@task.Title
+                                        </label>
+                                        @if (task.IsCompleted)
+                                        {
+                                            <span class="badge badge-done">Completed</span>
+                                        }
+                                        else if (overdue)
+                                        {
+                                            <span class="badge badge-overdue">Overdue</span>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(task.Description))
+                                        {
+                                            <p class="task-desc">@task.Description</p>
+                                        }
+                                    </td>
+                                    <td class="task-due" data-label="Due">
+                                        @(task.DueDate?.ToString("MMM d, yyyy") ?? "No due date")
+                                    </td>
+                                    <td data-label="Priority">
+                                        <PriorityBadge Priority="task.Priority" />
+                                    </td>
+                                    <td class="col-actions">
+                                        <div class="task-actions">
+                                            @if (deletingTaskId == task.Id)
+                                            {
+                                                <span class="confirm-text">Delete this task?</span>
+                                                <button type="button" id="confirm-delete-btn" class="btn btn-sm btn-danger" disabled="@busy"
+                                                        @onclick="() => DeleteTask(task.Id)">
+                                                    Yes, delete<span class="visually-hidden"> task: @task.Title</span>
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-secondary" @onclick="CancelDelete">
+                                                    Cancel<span class="visually-hidden"> deleting task: @task.Title</span>
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="btn btn-sm btn-secondary" @onclick="() => BeginEdit(task)">
+                                                    Edit<span class="visually-hidden"> task: @task.Title</span>
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-danger" @onclick="() => ConfirmDelete(task.Id)">
+                                                    Delete<span class="visually-hidden"> task: @task.Title</span>
+                                                </button>
+                                            }
                                         </div>
-                                        <div class="col-12">
-                                            <label class="form-label">Description</label>
-                                            <InputTextArea class="form-control" @bind-Value="editTask.Description" />
-                                            <ValidationMessage For="@(() => editTask.Description)" />
-                                        </div>
-                                    </div>
-                                    <button type="submit" class="btn btn-primary btn-sm mt-3">Save Changes</button>
-                                    <button type="button" class="btn btn-secondary btn-sm mt-3 ms-2" @onclick="CancelEdit">Cancel</button>
-                                </EditForm>
-                            </td>
-                        </tr>
-                    }
-                    else
-                    {
-                        <tr>
-                            <td>@task.Title</td>
-                            <td>@task.Description</td>
-                            <td>@task.DueDate?.ToString("yyyy-MM-dd")</td>
-                            <td>@task.Priority</td>
-                            <td>
-                                @if (task.IsCompleted)
-                                {
-                                    <span class="badge text-bg-success">Completed</span>
-                                }
-                                else
-                                {
-                                    <span class="badge text-bg-secondary">Open</span>
-                                }
-                            </td>
-                            <td>
-                                <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-sm btn-primary" @onclick="() => BeginEdit(task)">Edit</button>
-                                    @if (deletingTaskId == task.Id)
-                                    {
-                                        <button type="button" class="btn btn-sm btn-danger" @onclick="() => DeleteTask(task.Id)">Confirm Delete</button>
-                                        <button type="button" class="btn btn-sm btn-secondary" @onclick="CancelDelete">Cancel</button>
-                                    }
-                                    else
-                                    {
-                                        <button type="button" class="btn btn-sm btn-danger" @onclick="() => ConfirmDelete(task.Id)">Delete</button>
-                                    }
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                }
-            </tbody>
-        </table>
-    }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
 }
 
 @code {
     [Parameter]
-    public int goalId { get; set; }
+    public int GoalId { get; set; }
 
-    private Goal? goal;
-    private string? userId;
+    // The page is prerendered on the server and then becomes interactive.
+    // [PersistentState] carries the prerendered data into the interactive
+    // circuit so the database is not queried twice and the page doesn't flash.
+    [PersistentState]
+    public GoalSummary? CurrentGoal { get; set; }
+
+    [PersistentState]
+    public List<TaskItem>? TaskList { get; set; }
+
+    [PersistentState]
+    public bool GoalMissing { get; set; }
+
     private string? errorMessage;
-    private bool isLoading = true;
-    private List<TaskItem> tasks = [];
+    private string? statusMessage;
+    private bool busy;
 
     private TaskItem newTask = new();
     private TaskItem editTask = new();
     private int? editingTaskId;
     private int? deletingTaskId;
+    private string? pendingFocusId;
+
+    private TaskFilter filter = TaskFilter.All;
+    private TaskSort sort = TaskSort.Priority;
+
+    private static readonly TaskPriority[] PrioritiesHighFirst =
+        [TaskPriority.High, TaskPriority.Medium, TaskPriority.Low];
+
+    public enum TaskFilter { All, Active, Completed, Overdue }
+    public enum TaskSort { Priority, DueDate }
+
+    public sealed class GoalSummary
+    {
+        public int Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string? Description { get; set; }
+        public DateTime? TargetDate { get; set; }
+    }
+
+    private List<TaskItem> AllTasks => TaskList ?? [];
+    private int TotalCount => AllTasks.Count;
+    private int CompletedCount => AllTasks.Count(t => t.IsCompleted);
+    private int OverdueCount => AllTasks.Count(IsOverdue);
+    private int Percent => TotalCount == 0 ? 0 : (int)Math.Round(CompletedCount * 100d / TotalCount);
+
+    private static bool IsOverdue(TaskItem task) =>
+        !task.IsCompleted && task.DueDate.HasValue && task.DueDate.Value.Date < DateTime.Today;
+
+    private static bool Matches(TaskItem task, TaskFilter f) => f switch
+    {
+        TaskFilter.Active => !task.IsCompleted,
+        TaskFilter.Completed => task.IsCompleted,
+        TaskFilter.Overdue => IsOverdue(task),
+        _ => true
+    };
+
+    private int CountFor(TaskFilter f) => AllTasks.Count(t => Matches(t, f));
+
+    private static string FilterLabel(TaskFilter f) => f switch
+    {
+        TaskFilter.Active => "Active",
+        TaskFilter.Completed => "Completed",
+        TaskFilter.Overdue => "Overdue",
+        _ => "All"
+    };
+
+    private string EmptyFilterMessage() => filter switch
+    {
+        TaskFilter.Active => "Every task in this goal is complete.",
+        TaskFilter.Completed => "Tick a task's checkbox to mark it complete.",
+        TaskFilter.Overdue => "Nothing is past its due date. You're on track!",
+        _ => string.Empty
+    };
+
+    // Open tasks first. "Priority" sorts High → Low, then by due date;
+    // "Due date" sorts soonest first, then High → Low. Tasks without a
+    // due date go last.
+    private List<TaskItem> VisibleTasks
+    {
+        get
+        {
+            var query = AllTasks.Where(t => Matches(t, filter)).OrderBy(t => t.IsCompleted);
+            query = sort == TaskSort.DueDate
+                ? query.ThenBy(t => t.DueDate ?? DateTime.MaxValue).ThenByDescending(t => t.Priority)
+                : query.ThenByDescending(t => t.Priority).ThenBy(t => t.DueDate ?? DateTime.MaxValue);
+            return query.ThenBy(t => t.Title).ToList();
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
+        // Restored from prerendering: nothing to load.
+        if (GoalMissing || (CurrentGoal is not null && TaskList is not null))
+        {
+            return;
+        }
+
+        var userId = await GetUserIdAsync();
+        if (userId is null)
+        {
+            return;
+        }
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+
+        // Only load the goal if it belongs to the signed-in user.
+        CurrentGoal = await db.Goals
+            .AsNoTracking()
+            .Where(g => g.Id == GoalId && g.UserId == userId)
+            .Select(g => new GoalSummary
+            {
+                Id = g.Id,
+                Title = g.Title,
+                Description = g.Description,
+                TargetDate = g.TargetDate
+            })
+            .FirstOrDefaultAsync();
+
+        if (CurrentGoal is null)
+        {
+            GoalMissing = true;
+            return;
+        }
+
+        TaskList = await QueryTasks(db, userId);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (pendingFocusId is not null)
+        {
+            var id = pendingFocusId;
+            pendingFocusId = null;
+            await JS.InvokeVoidAsync("goalTracker.focus", id);
+        }
+    }
+
+    private async Task<string?> GetUserIdAsync()
+    {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        userId = authState.User.FindFirst(
+        var userId = authState.User.FindFirst(
             System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
         if (string.IsNullOrEmpty(userId))
@@ -210,64 +462,143 @@ else
             Navigation.NavigateTo(
                 $"/account/login?returnUrl={Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri))}",
                 forceLoad: true);
-            return;
+            return null;
         }
 
-        await using var db = await DbFactory.CreateDbContextAsync();
-
-        // Only load the goal if it belongs to the signed-in user.
-        goal = await db.Goals
-            .AsNoTracking()
-            .FirstOrDefaultAsync(g => g.Id == goalId && g.UserId == userId);
-
-        if (goal is not null)
-        {
-            tasks = await QueryTasks(db);
-        }
-
-        isLoading = false;
+        return userId;
     }
 
     // Every task query goes through the goal's owner, never just the goal id.
-    private Task<List<TaskItem>> QueryTasks(AppDbContext db) =>
+    private Task<List<TaskItem>> QueryTasks(AppDbContext db, string userId) =>
         db.Tasks
             .AsNoTracking()
-            .Where(t => t.GoalId == goalId && t.Goal != null && t.Goal.UserId == userId)
-            .OrderBy(t => t.IsCompleted)
-            .ThenBy(t => t.DueDate)
-            .ThenBy(t => t.Priority)
+            .Where(t => t.GoalId == GoalId && t.Goal != null && t.Goal.UserId == userId)
+            .Select(t => new TaskItem
+            {
+                Id = t.Id,
+                Title = t.Title,
+                Description = t.Description,
+                DueDate = t.DueDate,
+                Priority = t.Priority,
+                IsCompleted = t.IsCompleted,
+                GoalId = t.GoalId
+            })
             .ToListAsync();
+
+    // Loads one task for update/delete, checking it belongs to this goal
+    // AND to the signed-in user. Never trusts an id coming from the page.
+    private Task<TaskItem?> FindOwnedTask(AppDbContext db, int taskId, string userId) =>
+        db.Tasks.FirstOrDefaultAsync(t =>
+            t.Id == taskId &&
+            t.GoalId == GoalId &&
+            t.Goal != null &&
+            t.Goal.UserId == userId);
+
+    private async Task HandleMissingTask(AppDbContext db, string userId)
+    {
+        errorMessage = "That task could not be found. It may have been deleted in another window.";
+        statusMessage = null;
+        TaskList = await QueryTasks(db, userId);
+    }
+
+    private void SetFilter(TaskFilter f)
+    {
+        filter = f;
+        statusMessage = $"Showing {FilterLabel(f).ToLowerInvariant()} tasks: {CountFor(f)}.";
+    }
+
+    private void OnSortChanged()
+    {
+        statusMessage = sort == TaskSort.Priority
+            ? "Sorted by priority, high first."
+            : "Sorted by due date, soonest first.";
+    }
+
+    private async Task ToggleComplete(int taskId)
+    {
+        var userId = await GetUserIdAsync();
+        if (userId is null || busy)
+        {
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            var task = await FindOwnedTask(db, taskId, userId);
+            if (task is null)
+            {
+                await HandleMissingTask(db, userId);
+                return;
+            }
+
+            task.IsCompleted = !task.IsCompleted;
+            await db.SaveChangesAsync();
+
+            var local = AllTasks.FirstOrDefault(t => t.Id == taskId);
+            if (local is not null)
+            {
+                local.IsCompleted = task.IsCompleted;
+            }
+
+            errorMessage = null;
+            statusMessage = task.IsCompleted
+                ? $"\"{task.Title}\" marked complete. {CompletedCount} of {TotalCount} tasks done."
+                : $"\"{task.Title}\" marked as not complete. {CompletedCount} of {TotalCount} tasks done.";
+
+            // The row moves when the list re-sorts, so put focus back on its
+            // checkbox (or on the list heading if the filter now hides it).
+            pendingFocusId = VisibleTasks.Any(t => t.Id == taskId) ? $"task-done-{taskId}" : "list-heading";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
 
     private async Task CreateTask()
     {
-        if (goal is null || string.IsNullOrEmpty(userId))
+        var userId = await GetUserIdAsync();
+        if (userId is null || busy)
         {
             return;
         }
 
-        await using var db = await DbFactory.CreateDbContextAsync();
-
-        var ownsGoal = await db.Goals.AnyAsync(g => g.Id == goalId && g.UserId == userId);
-        if (!ownsGoal)
+        busy = true;
+        try
         {
-            errorMessage = "This goal no longer exists, so the task could not be created.";
-            return;
+            await using var db = await DbFactory.CreateDbContextAsync();
+
+            var ownsGoal = await db.Goals.AnyAsync(g => g.Id == GoalId && g.UserId == userId);
+            if (!ownsGoal)
+            {
+                errorMessage = "This goal no longer exists, so the task could not be created.";
+                return;
+            }
+
+            // Copy only the user-editable fields; the id and goal come from the server.
+            var title = newTask.Title.Trim();
+            db.Tasks.Add(new TaskItem
+            {
+                Title = title,
+                Description = string.IsNullOrWhiteSpace(newTask.Description) ? null : newTask.Description.Trim(),
+                DueDate = newTask.DueDate,
+                Priority = newTask.Priority,
+                GoalId = GoalId
+            });
+            await db.SaveChangesAsync();
+
+            newTask = new TaskItem();
+            errorMessage = null;
+            TaskList = await QueryTasks(db, userId);
+            statusMessage = $"Task \"{title}\" added.";
+            pendingFocusId = "task-title";
         }
-
-        // Copy only the user-editable fields; the id and goal come from the server.
-        db.Tasks.Add(new TaskItem
+        finally
         {
-            Title = newTask.Title,
-            Description = newTask.Description,
-            DueDate = newTask.DueDate,
-            Priority = newTask.Priority,
-            GoalId = goalId
-        });
-        await db.SaveChangesAsync();
-
-        newTask = new TaskItem();
-        errorMessage = null;
-        tasks = await QueryTasks(db);
+            busy = false;
+        }
     }
 
     private void BeginEdit(TaskItem task)
@@ -284,90 +615,107 @@ else
             IsCompleted = task.IsCompleted,
             GoalId = task.GoalId
         };
+        statusMessage = null;
+        pendingFocusId = "edit-task-title";
     }
 
     private void CancelEdit()
     {
         editingTaskId = null;
         editTask = new TaskItem();
+        statusMessage = "Edit cancelled.";
+        pendingFocusId = "list-heading";
     }
 
     private async Task UpdateTask()
     {
-        if (editingTaskId is null || string.IsNullOrEmpty(userId))
+        var userId = await GetUserIdAsync();
+        if (editingTaskId is null || userId is null || busy)
         {
             return;
         }
 
-        await using var db = await DbFactory.CreateDbContextAsync();
-
-        var existingTask = await db.Tasks
-            .FirstOrDefaultAsync(t =>
-                t.Id == editingTaskId &&
-                t.GoalId == goalId &&
-                t.Goal != null &&
-                t.Goal.UserId == userId);
-
-        if (existingTask is null)
+        busy = true;
+        try
         {
-            errorMessage = "That task could not be found. It may have been deleted.";
+            await using var db = await DbFactory.CreateDbContextAsync();
+
+            var existingTask = await FindOwnedTask(db, editingTaskId.Value, userId);
             editingTaskId = null;
-            tasks = await QueryTasks(db);
-            return;
+
+            if (existingTask is null)
+            {
+                await HandleMissingTask(db, userId);
+                return;
+            }
+
+            existingTask.Title = editTask.Title.Trim();
+            existingTask.Description = string.IsNullOrWhiteSpace(editTask.Description) ? null : editTask.Description.Trim();
+            existingTask.DueDate = editTask.DueDate;
+            existingTask.Priority = editTask.Priority;
+            existingTask.IsCompleted = editTask.IsCompleted;
+
+            await db.SaveChangesAsync();
+            editTask = new TaskItem();
+            errorMessage = null;
+            TaskList = await QueryTasks(db, userId);
+            statusMessage = $"Task \"{existingTask.Title}\" saved.";
+            pendingFocusId = "list-heading";
         }
-
-        existingTask.Title = editTask.Title;
-        existingTask.Description = editTask.Description;
-        existingTask.DueDate = editTask.DueDate;
-        existingTask.Priority = editTask.Priority;
-        existingTask.IsCompleted = editTask.IsCompleted;
-
-        await db.SaveChangesAsync();
-        editingTaskId = null;
-        editTask = new TaskItem();
-        errorMessage = null;
-        tasks = await QueryTasks(db);
+        finally
+        {
+            busy = false;
+        }
     }
 
     private void ConfirmDelete(int taskId)
     {
         editingTaskId = null;
         deletingTaskId = taskId;
+        statusMessage = null;
+        pendingFocusId = "confirm-delete-btn";
     }
 
     private void CancelDelete()
     {
+        var id = deletingTaskId;
         deletingTaskId = null;
+        statusMessage = "Delete cancelled.";
+        pendingFocusId = id is null ? "list-heading" : $"task-done-{id}";
     }
 
     private async Task DeleteTask(int taskId)
     {
-        if (string.IsNullOrEmpty(userId))
+        var userId = await GetUserIdAsync();
+        if (userId is null || busy)
         {
             return;
         }
 
-        await using var db = await DbFactory.CreateDbContextAsync();
-
-        var existingTask = await db.Tasks
-            .FirstOrDefaultAsync(t =>
-                t.Id == taskId &&
-                t.GoalId == goalId &&
-                t.Goal != null &&
-                t.Goal.UserId == userId);
-
-        deletingTaskId = null;
-
-        if (existingTask is null)
+        busy = true;
+        try
         {
-            errorMessage = "That task could not be found. It may already have been deleted.";
-            tasks = await QueryTasks(db);
-            return;
-        }
+            await using var db = await DbFactory.CreateDbContextAsync();
 
-        db.Tasks.Remove(existingTask);
-        await db.SaveChangesAsync();
-        errorMessage = null;
-        tasks = await QueryTasks(db);
+            var existingTask = await FindOwnedTask(db, taskId, userId);
+            deletingTaskId = null;
+
+            if (existingTask is null)
+            {
+                await HandleMissingTask(db, userId);
+                return;
+            }
+
+            db.Tasks.Remove(existingTask);
+            await db.SaveChangesAsync();
+            errorMessage = null;
+            TaskList = await QueryTasks(db, userId);
+            statusMessage = $"Task \"{existingTask.Title}\" deleted.";
+            pendingFocusId = "list-heading";
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 }
