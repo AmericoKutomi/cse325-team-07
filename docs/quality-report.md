@@ -23,23 +23,26 @@ Best Practices, SEO. Logged-in pages are tested while signed in.
 
 ### How we measure
 
-- **Before:** Chrome DevTools Lighthouse, **mobile**, against a **Debug**
-  build started with `dotnet run` on `main` at commit `d809ed0`.
-- **After (required):** measured **the same way** (Chrome DevTools, mobile,
-  Debug `dotnet run`), on `feature/final-polish`, so Before and After are a
-  fair comparison.
+- **Tool:** Chrome DevTools → Lighthouse, Mode **Navigation**, Device
+  **Mobile**, **simulated throttling**, "Clear storage" **off**, signed in as a
+  test user for the logged-in pages.
+- **Before:** Debug build started with `dotnet run` on `main` at commit
+  `d809ed0`.
+- **After (required):** measured **exactly the same way** (same settings,
+  Debug `dotnet run`) on `feature/final-polish`, so Before and After are a fair
+  comparison. `/goals` must be measured in the **empty state** (a user with no
+  goals), like the Before run; a second run with goals present is optional.
 - **After (bonus):** a second run against a **Release** build
-  (`dotnet run -c Release`), which is closer to production and is what the
-  Performance ≥ 90 target is judged against.
+  (`dotnet run -c Release`), which is closer to production.
 
 ### Before (mobile, Debug)
 
 | Page | Performance | Accessibility | Best Practices | SEO |
 | --- | --- | --- | --- | --- |
 | `/account/login` | 78 | 94 | 100 | 90 |
-| `/` (dashboard) | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| `/goals` | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| `/goals/{id}/tasks` | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
+| `/` (dashboard) | 73 | 95 | 100 | 90 |
+| `/goals` (empty list) | 87 | 93 | 100 | 90 |
+| `/goals/2/tasks` (1 goal, 1 task) | 87 | 77 | 100 | 90 |
 
 Metrics for `/account/login`:
 
@@ -49,37 +52,32 @@ Metrics for `/account/login`:
 
 Top Lighthouse opportunities on `/account/login`:
 
-| Audit | Estimated savings |
-| --- | --- |
-| Eliminate render-blocking requests | ~3,000 ms |
-| Reduce unused CSS | 219 KiB |
-| Reduce unused JavaScript | 141 KiB |
-| Minify CSS | 5 KiB |
-| Minify JavaScript | 60 KiB |
+| Audit | Estimated savings | Source |
+| --- | --- | --- |
+| Eliminate render-blocking requests | ~3,000 ms | Google Fonts `@import` in `auth.css`, five stylesheets in `<head>` |
+| Reduce unused CSS | 219 KiB | Full `bootstrap.min.css` |
+| Reduce unused JavaScript | 141 KiB | `blazor.web.js` |
+| Minify CSS | 5 KiB | Our own CSS files |
+| Minify JavaScript | 60 KiB | `blazor.web.js` (Debug build) |
 
-> The login page loads only one script of our own choosing
-> (`_framework/blazor.web.js`), so the JavaScript findings come from the Blazor
-> framework script as served by the Debug build. The Release-mode bonus
-> measurement will show how much of this changes in production.
+Other observations from the Before runs:
+
+- The header brand says "Task Manager" on the dashboard, goals and tasks
+  pages but "Goal Tracker" on the login page (inconsistent branding).
+- The Tasks page has the worst accessibility score (77), so it is the top
+  priority for the accessibility phase.
 
 ### Planned response to the baseline
 
+- **Targets:** on all four pages (mobile): Accessibility 100, Best Practices
+  100, SEO ≥ 95, Performance ≥ 90.
 - **Accessibility (Phase 3):** find and fix every failing Lighthouse
-  accessibility audit on these pages to reach 100.
+  accessibility audit on these pages to reach 100, Tasks page first.
 - **Performance (Phase 4), in this order:**
   1. Render-blocking requests first: font and CSS loading (self-host or
      preconnect fonts, `font-display: swap`, no blocking `@import`).
   2. Reduce unused Bootstrap CSS without breaking layouts.
   3. Enable response compression (Brotli and Gzip) for HTML responses.
-
-### Before (desktop)
-
-| Page | Performance | Accessibility | Best Practices | SEO |
-| --- | --- | --- | --- | --- |
-| `/account/login` | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| `/` (dashboard) | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| `/goals` | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
-| `/goals/{id}/tasks` | _TBD_ | _TBD_ | _TBD_ | _TBD_ |
 
 ### After (mobile, Debug, same method as Before)
 
